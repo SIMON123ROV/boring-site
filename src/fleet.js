@@ -323,6 +323,8 @@ function hud(lt) {
 let paused = false;
 function tick(now) {if (!running || document.hidden) return; if (!paused || (J && J.active)) render(frozen ?? now / 1000); requestAnimationFrame(tick)} // [lightspeed] keep drawing mid-jump
 function open(k) {
+  // on Webflow each project is its own page: the jump ends by going there
+  if (window.BORING_ROUTES && window.BORING_ROUTES[k]) {location.assign(window.BORING_ROUTES[k]); return}
   if (opened !== k) {orb.q.identity(); for (const s of ships) s.inner.quaternion.identity()} orb.zoom = 1; orb.vx = orb.vy = 0;
   opened = k; sticky = null; hover = k; const d = DATA[k], p = $('panel');
   $('pn-k').textContent = d.kicker; $('pn-t').textContent = d.name; $('pn-b').textContent = d.body;

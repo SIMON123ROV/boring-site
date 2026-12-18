@@ -30,3 +30,8 @@ cd .. && python3 build/build.py
 
 ## Webflow plan
 The 3D bundle is too big for Webflow custom code, which allows 50,000 characters. A small loader script in Webflow will pull `dist/` and `assets/` from this repo through jsDelivr, so the repo has to be public (or the files hosted on Netlify) before launch. The repo stays private until then.
+
+## On Webflow
+- `build/webflow_bundle.py` turns the prototype into `dist/boring.js`. The Webflow home page loads that file into `#boring-stage`. The planet, statue and painted scenes are left out because each project, About and Contact are their own Webflow pages.
+- When a ship's jump reaches the tunnel, `fleet.js` goes to that project's page (`window.BORING_ROUTES`).
+- `webflow/site.js` is the small script registered in Webflow. It loads the 3D on the home page, and runs the shot-by-shot wipes on episode pages.

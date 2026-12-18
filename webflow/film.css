@@ -13,3 +13,4 @@
 #film-credit .fc-logo img.wide{height:clamp(14px,2.1vw,30px)}
 #film-credit .fc-slot{display:inline-flex;align-items:center;height:clamp(30px,4.2vw,58px);padding:0 clamp(16px,2.2vw,30px);border:1.5px dashed rgba(255,206,64,.75);font:700 clamp(9px,.85vw,11px)/1 var(--news);letter-spacing:.3em;text-transform:uppercase;color:#FFCE40}
 #film-credit .fc-r{font:700 clamp(9px,.85vw,11px)/1 var(--news);letter-spacing:.3em;text-transform:uppercase;color:#cfcfd4;text-shadow:0 1px 3px #000}
+@media (max-width:767px){#skip{bottom:calc(max(10px,2vh) + 46px)!important}#end{padding-bottom:40px}}

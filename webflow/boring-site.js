@@ -88,7 +88,7 @@
           clearInterval(wait); if (reduce) return;
           var ov = d.createElement('div'); ov.className = 'ls-over is-send'; frame.appendChild(ov);
           streaks(ov, 'in', 1500, function (c) {
-            setTimeout(function () {c.remove(); streaks(ov, 'out', 900, function () {ov.classList.add('gone'); setTimeout(function () {ov.remove()}, 400)})}, 350);
+            frame.classList.add('is-sent'); setTimeout(function () {c.remove(); streaks(ov, 'out', 900, function () {ov.classList.add('gone'); setTimeout(function () {ov.remove()}, 400)})}, 350);
           });
         }, 120);
         setTimeout(function () {clearInterval(wait)}, 20000);

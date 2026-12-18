@@ -35,3 +35,8 @@ The 3D bundle is too big for Webflow custom code, which allows 50,000 characters
 - `build/webflow_bundle.py` turns the prototype into `dist/boring.js`. The Webflow home page loads that file into `#boring-stage`. The planet, statue and painted scenes are left out because each project, About and Contact are their own Webflow pages.
 - When a ship's jump reaches the tunnel, `fleet.js` goes to that project's page (`window.BORING_ROUTES`).
 - `webflow/site.js` is the small script registered in Webflow. It loads the 3D on the home page, and runs the shot-by-shot wipes on episode pages.
+
+## Releasing a change
+Browsers keep jsDelivr files for 7 days, so the Webflow loader points at an exact commit, not `@main`.
+After pushing, put the new commit hash in `webflow/site.js`, register it in Webflow as a new inline
+script version, apply it with set_site_scripts, and republish staging.

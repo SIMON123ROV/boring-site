@@ -1,0 +1,15 @@
+/* Film mode on the Webflow site: the fleet is one letterboxed shot, with no web furniture. */
+:root{--franklin:"franklin-gothic-urw","Franklin Gothic Book","Libre Franklin",Arial,sans-serif;--news:"news-gothic-std","News Gothic Std","News Cycle",Arial,sans-serif;--bar:max(0px,calc((100vh - 100vw / 2.39) / 2))}
+@media (max-aspect-ratio:1/1){:root{--bar:11vh}}
+#fleet::before,#fleet::after{content:"";position:absolute;left:0;right:0;height:var(--bar);background:#000;z-index:6;pointer-events:none}
+#fleet::before{top:0}#fleet::after{bottom:0}
+#fleet .fl-top{top:var(--bar);z-index:7;padding:max(14px,2.2vh) max(14px,2.2vw)}
+#fl-nav,#fleet .fl-foot,#fleet #hud,#fleet .fl-shade,#fleet .fl-orb{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;opacity:1}
+#fleet #panel{display:none!important}
+#fleet.hov{cursor:pointer}
+#film-credit{position:absolute;left:0;right:0;bottom:calc(var(--bar) + 7vh);z-index:7;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .8s cubic-bezier(.2,.7,.2,1)}
+#film-credit.on{opacity:1;transform:none}
+#film-credit .fc-logo img{display:block;height:clamp(28px,4.2vw,60px);width:auto;filter:drop-shadow(0 2px 14px rgba(0,0,0,.8))}
+#film-credit .fc-logo img.wide{height:clamp(14px,2.1vw,30px)}
+#film-credit .fc-slot{display:inline-flex;align-items:center;height:clamp(30px,4.2vw,58px);padding:0 clamp(16px,2.2vw,30px);border:1.5px dashed rgba(255,206,64,.75);font:700 clamp(9px,.85vw,11px)/1 var(--news);letter-spacing:.3em;text-transform:uppercase;color:#FFCE40}
+#film-credit .fc-r{font:700 clamp(9px,.85vw,11px)/1 var(--news);letter-spacing:.3em;text-transform:uppercase;color:#cfcfd4;text-shadow:0 1px 3px #000}

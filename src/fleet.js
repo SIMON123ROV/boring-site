@@ -157,6 +157,35 @@ const STATION = {
   contact: {w: [7.5, 7.2, -36, -.35], t: [1.5, -12.5, -42, -.4], s: 1, wander: 1.6, delay: 2, dur: 2.8},
 };
 
+// film mode (the Webflow site): one letterboxed shot of the fleet flying together toward a low sun,
+// no menu or labels; pointing at a ship banks it toward the camera and its logo comes up like an end credit
+const FILM = !!window.BORING_FILM;
+const STATION_FILM = {
+  about: {w: [24, 9, -235, .64], t: [4, 30, -270, .64], s: 1, wander: .35, delay: 1.6, dur: 7},
+  cryo: {w: [-.5, 1.6, -66, .6], t: [-1, 6, -84, .6], s: 1, wander: .5, delay: .9, dur: 5},
+  rovner: {w: [-11, -2.6, -40, .52], t: [-1.5, -8, -58, .52], s: 1, wander: .5, delay: .2, dur: 5.2},
+  contact: {w: [7, -4.2, -50, .56], t: [2, -1.5, -78, .56], s: 1, wander: .9, delay: 2.4, dur: 4.6},
+};
+if (FILM) Object.assign(STATION, STATION_FILM);
+const CREDIT = {cryo: 'Episode I \u00b7 the hunter', rovner: 'Episode II \u00b7 the skimmer', about: 'About \u00b7 the carrier', contact: 'Contact \u00b7 the courier'};
+function filmCredit(k) {
+  const el = $('film-credit'); if (!el) return; if (el.dataset.k === (k || '')) return; el.dataset.k = k || '';
+  if (!k) {el.classList.remove('on'); return}
+  const L = window.BORING_LOGOS || {}, mark = L[k];
+  el.querySelector('.fc-logo').innerHTML = mark ? `<img src="${mark}" alt="" class="${k === 'cryo' ? '' : 'wide'}">` : '<span class="fc-slot">Your logo here</span>';
+  el.querySelector('.fc-r').textContent = CREDIT[k]; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+function filmScenery() {
+  // a huge dim planet below the formation and a low sun ahead of it, as in the fleet painting
+  const sunDir = V(.4, .055, -.92).normalize();
+  const pm = new THREE.ShaderMaterial({uniforms: {uSun: {value: sunDir}}, vertexShader: `varying vec3 vN; varying vec3 vV; void main(){vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform vec3 uSun; varying vec3 vN; varying vec3 vV; void main(){float l=max(dot(vN,uSun),0.);float rim=pow(1.-max(dot(vN,vV),0.),3.);vec3 base=vec3(.02,.022,.03)+vec3(.16,.12,.085)*pow(l,2.);vec3 col=base+mix(vec3(.16,.19,.27),vec3(.55,.42,.28),l)*rim*(.15+l*1.4);gl_FragColor=vec4(col,1.);}`});
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(520, 96, 64), pm); planet.position.set(40, -640, -820); planet.renderOrder = -2; scene.add(planet);
+  const sun = new THREE.Sprite(new THREE.SpriteMaterial({map: GLOW, color: 0xffe2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .95}));
+  sun.position.copy(sunDir).multiplyScalar(900); sun.scale.setScalar(70); sun.renderOrder = -1; scene.add(sun);
+  const halo = sun.clone(); halo.material = sun.material.clone(); halo.material.opacity = .28; halo.scale.setScalar(260); scene.add(halo);
+}
+
 /* ---------- the scene ---------- */
 let J = null; // [lightspeed] the jump to lightspeed (lightspeed.js)
 let R, scene, cam, ships = [], running = false, t0 = 0, frozen = null, hover = null, sticky = null, opened = null, openT = 0, ptr = null, ray = new THREE.Raycaster(), last = 0;
@@ -184,12 +213,13 @@ function init() {
   // one star-like key light from upper left, a cool rim from behind, almost no fill: space is dark
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const key = new THREE.DirectionalLight(0xfff0d8, 3.6), kt = new THREE.Object3D(); kt.position.set(0, -1, -38); scene.add(kt); key.target = kt;
-  key.position.set(-2 * 9, 7 * 9, 5 * 9).add(kt.position); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  key.position.set(-2 * 9, 7 * 9, 5 * 9).add(kt.position); if (FILM) key.position.set(46, 14, -60).add(kt.position); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, {left: -30, right: 30, top: 22, bottom: -22, near: 1, far: 200}); key.shadow.bias = -.0004; key.shadow.normalBias = .03; scene.add(key);
   const rim = new THREE.DirectionalLight(0x9cc2ff, 2.6); rim.position.set(9, 3, -8); scene.add(rim);
   const rim2 = new THREE.DirectionalLight(0xffc9a0, 1.1); rim2.position.set(-9, 1, -6); scene.add(rim2);
   const under = new THREE.DirectionalLight(0x5a5070, .3); under.position.set(0, -6, 2); scene.add(under);
   scene.add(new THREE.AmbientLight(0x1b1f27, .12));
+  if (FILM) {filmScenery(); if (!$('film-credit')) {const c = document.createElement('div'); c.id = 'film-credit'; c.setAttribute('aria-live', 'polite'); c.innerHTML = '<span class="fc-logo"></span><span class="fc-r"></span>'; $('fleet').appendChild(c)}}
   for (const key of ['about', 'cryo', 'rovner', 'contact']) {
     const built = shipFromModel(key), outer = new THREE.Group(), inner = built.g; outer.add(inner); scene.add(outer);
     const box = new THREE.Box3().setFromObject(inner), size = box.getSize(V()), ctr = box.getCenter(V());
@@ -269,6 +299,7 @@ function render(t) {
     const face = s.key === 'rovner' ? -.28 : .28;
     s.outer.rotation.set(Math.sin(t * .23 + q) * .02 * live, yaw + Math.sin(t * .11 + q) * .05 * live + s.hov * face * (s.key === 'about' ? .3 : 1), Math.sin(t * .37 + q) * .045 * live + (1 - a) * .25 * Math.sign(-yaw || 1), 'YXZ');
     s.outer.scale.setScalar(1 + s.hov * .03);
+    if (FILM) {const h = easeIO(clamp(s.hov)); s.outer.position.add(V(-2.2 * h, .8 * h, 7 * h)); s.outer.rotation.z += -.22 * h}
     const boost = 1 + (1 - a) * 1.8, flick = 1 + Math.sin(t * 37 + q * 9) * .04 + Math.sin(t * 23 + q) * .03;
     for (const g of s.glows) g.scale.setScalar(g.userData.base * boost * flick);
     for (const b of s.blink) {const p = ((t * b.rate + b.phase) % 1); const v = b.hard ? (p < .08 ? 1 : 0) : Math.pow(Math.max(0, Math.sin(p * PI * 2)), 6);
@@ -301,7 +332,7 @@ function render(t) {
   const snap = J && J.snap(); // [lightspeed] land with the camera already in place
   camPos.lerp(goal, snap ? 1 : k); camLook.lerp(look, snap ? 1 : k); cam.position.copy(camPos); cam.lookAt(camLook);
   if (J && J.active) J.draw(); else R.render(scene, cam); // [lightspeed]
-  hud(lt);
+  hud(lt); if (FILM) filmCredit(!opened && !(J && J.active) ? hover : null);
 }
 const key2scale = () => 1;
 function hud(lt) {
@@ -324,7 +355,7 @@ let paused = false;
 function tick(now) {if (!running || document.hidden) return; if (!paused || (J && J.active)) render(frozen ?? now / 1000); requestAnimationFrame(tick)} // [lightspeed] keep drawing mid-jump
 function open(k) {
   // on Webflow each project is its own page: the jump ends by going there
-  if (window.BORING_ROUTES && window.BORING_ROUTES[k]) {location.assign(window.BORING_ROUTES[k]); return}
+  if (window.BORING_ROUTES && window.BORING_ROUTES[k]) {try {sessionStorage.setItem('boring-jump', String(Date.now()))} catch (e) {} location.assign(window.BORING_ROUTES[k]); return}
   if (opened !== k) {orb.q.identity(); for (const s of ships) s.inner.quaternion.identity()} orb.zoom = 1; orb.vx = orb.vy = 0;
   opened = k; sticky = null; hover = k; const d = DATA[k], p = $('panel');
   $('pn-k').textContent = d.kicker; $('pn-t').textContent = d.name; $('pn-b').textContent = d.body;

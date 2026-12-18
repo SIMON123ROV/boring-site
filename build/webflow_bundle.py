@@ -3,7 +3,7 @@
 import re,json
 s=open('dist/index.html').read()
 head=s[:s.index('<body')]; body=s[s.index('>',s.index('<body'))+1:s.rindex('</body>')]
-css=''.join(re.findall(r'<style>(.*?)</style>',head,re.S))
+css=''.join(re.findall(r'<style>(.*?)</style>',head,re.S))+open('webflow/film.css').read()
 links=re.findall(r'<link[^>]+fonts\.googleapis\.com/css2[^>]+>',head)
 scripts=[]
 SKIP=('window.SCENES','// Stop-motion','window.STATUE_DATA','// About: a marble','window.PLANET_DATA','// Arriving at a project')
@@ -14,7 +14,7 @@ def keep(m):
     if code.lstrip().startswith(SKIP): return ''
     scripts.append(code); return ''
 markup=re.sub(r'<script([^>]*)>(.*?)</script>',keep,body,flags=re.S).strip()
-out=['(function(){if(window.__boringLoaded)return;window.__boringLoaded=1;window.BORING_ROUTES=window.BORING_ROUTES||{cryo:"/episodes/cryo",rovner:"/episodes/rovner-co",about:"/about",contact:"/contact"};']
+out=['(function(){if(window.__boringLoaded)return;window.__boringLoaded=1;window.BORING_FILM=1;window.BORING_LOGOS={cryo:\"https://cdn.prod.website-files.com/6b254a9756360c82a6639b8d/6b254c8be90acbb9c7a2f105_logo-cryo.svg\",rovner:\"https://cdn.prod.website-files.com/6b254a9756360c82a6639b8d/6b254c8ce90acbb9c7a2f11a_logo-rovner.svg\",about:\"https://cdn.prod.website-files.com/6b254a9756360c82a6639b8d/6b254c8bbd3601197057688b_boring-mark.svg\"};window.BORING_ROUTES=window.BORING_ROUTES||{cryo:"/episodes/cryo",rovner:"/episodes/rovner-co",about:"/about",contact:"/contact"};']
 out.append('var st=document.createElement("style");st.id="boring-3d-css";st.textContent='+json.dumps(css)+';document.head.appendChild(st);')
 for l in links:
     href=re.search(r'href="([^"]+)"',l).group(1)

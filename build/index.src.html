@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boring intro</title>
+<meta name="claude:search" content="An animated intro for the Boring design studio's website, modelled on a classic space-saga film opening: a small blue line of text on black, the BORING logo as a gold outline flying away into a starfield, then yellow story text crawling up into the distance in steep perspective. Press Begin to play it with music, skip it, or enter the site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=News+Cycle:wght@700&family=League+Gothic&family=Libre+Franklin:wght@400&display=swap" rel="stylesheet">
+<style>
+/* Measured from the official 1977 opening clip: everything is sized against a 2.34:1 picture (--W x --H) centred in the window. */
+:root{--gold:#FFCE40;--crawl:#FFCE40;--blue:rgb(54,210,242);--W:100vw;--H:42.7vw;--helv:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  /* the film's faces, with free stand-ins: Franklin Gothic Book (blue card), News Gothic Bold (crawl, episode number), News Gothic Extra Condensed (episode title) */
+  --franklin:"Franklin Gothic Book","ITC Franklin Gothic","Libre Franklin",Arial,sans-serif;--news:"News Gothic Std","News Gothic MT","News Gothic","News Cycle",Arial,sans-serif;--newsxc:"News Gothic Extra Condensed","League Gothic","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden}
+body{font-family:var(--helv)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#stars{position:fixed;inset:0;width:100%;height:100%;opacity:0}
+.frame{position:fixed;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%);pointer-events:none}
+#prod{display:grid;place-items:center}
+#prod img{width:calc(var(--W)*.22);height:auto;opacity:0}
+#blue p{position:absolute;left:15.8%;top:35.3%;margin:0;white-space:nowrap;color:var(--blue);font:400 calc(var(--H)*.1075)/1.36 var(--franklin);opacity:0}
+#blast svg{position:absolute;left:50%;top:49.5%;height:auto;overflow:visible;opacity:0;will-change:transform,width}
+#blast path{fill:none;stroke:var(--gold);stroke-width:.48;stroke-linejoin:miter}
+#crawl{overflow:hidden;perspective:calc(var(--H)*.483);perspective-origin:50% calc(var(--H)*.9268)}
+.plane{position:absolute;left:50%;bottom:0;width:calc(var(--W)*.897);margin-left:calc(var(--W)*-.4485);height:1px;transform-origin:50% 100%;transform:rotateX(25deg)}
+#txt{position:absolute;left:0;right:0;top:100%;color:var(--crawl);font:700 calc(var(--H)*.1235)/1.1385 var(--news);text-align:justify;will-change:transform}
+#txt p{margin:0 0 calc(var(--H)*.1406)}
+#txt .ep{text-align:center;font-size:.85em;letter-spacing:.325em;line-height:1.34;margin-bottom:calc(var(--H)*.088)}
+#txt .ttl{text-align:center;font:400 calc(var(--H)*.17)/1.18 var(--newsxc);letter-spacing:.27em;margin-bottom:calc(var(--H)*.207)}
+.ui{position:fixed;z-index:5;font:400 13px/1 var(--helv);letter-spacing:.08em;text-transform:uppercase}
+.ui button{font:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;color:#6b6b70;cursor:pointer;padding:12px 14px;min-height:44px}
+.ui button:hover,.ui button:focus-visible{color:#fff;outline:none}
+#skip{right:max(12px,2vw);bottom:max(10px,2vh);opacity:0;transition:opacity .8s}
+#skip.on{opacity:1}
+#skip button{color:#e9e9ee;border:1px solid rgba(255,255,255,.45);padding:12px 18px}#skip button:hover,#skip button:focus-visible{background:#fff;color:#000}
+#end{inset:auto 0 max(28px,7vh) 0;display:flex;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity 1.2s}
+#end.on{opacity:1;pointer-events:auto}
+#end .go{color:var(--gold);border:1px solid rgba(255,206,64,.55);padding:14px 26px}
+#end .go:hover,#end .go:focus-visible{background:var(--gold);color:#000}
+/* the fleet: after Enter the starfield stays and the ships hold station in it */
+#fleet{position:fixed;inset:0;z-index:8;opacity:0;pointer-events:none;transition:opacity 1.6s;font-family:var(--news)}
+#fleet.on{opacity:1;pointer-events:auto}
+body.fleet-on .frame,body.fleet-on #end,body.fleet-on #skip{opacity:0!important;pointer-events:none;transition:opacity 1s}
+#fleet-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:default}
+#fleet.hov #fleet-gl{cursor:pointer}
+#fleet.is-open #fleet-gl{cursor:grab;touch-action:none}#fleet.is-open.grabbing #fleet-gl{cursor:grabbing}
+.fl-orb{position:absolute;left:0;right:min(470px,42vw);bottom:max(26px,4.2vh);display:flex;justify-content:center;gap:22px;pointer-events:none;opacity:0;transition:opacity .8s .9s;font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#8a8a90}
+.fl-orb span{display:flex;align-items:center;gap:9px}.fl-orb i{display:block;width:18px;height:1px;background:#5c5c62}
+#fleet.is-open .fl-orb{opacity:1}#fleet.orb-used .fl-orb{opacity:0;transition-delay:0s}
+.fl-orb .t{display:none}@media (hover:none){.fl-orb .m{display:none}.fl-orb .t{display:flex}}
+.fl-top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px max(14px,2.6vw);pointer-events:none}
+.fl-top>*{pointer-events:auto}
+.fl-logo{display:block;width:104px;color:#fff;opacity:.9;padding:10px 0}
+.fl-logo svg{display:block;width:100%;height:auto}
+#fl-nav{display:flex;gap:2px}
+#fl-nav button{font:700 11.5px/1 var(--news);letter-spacing:.22em;text-transform:uppercase;color:#85858b;background:none;border:0;padding:14px 12px;min-height:44px;cursor:pointer;transition:color .2s}
+#fl-nav button:hover,#fl-nav button:focus-visible,#fl-nav button[aria-current=true]{color:var(--gold);outline:none}
+.fl-foot{position:absolute;left:max(4px,2vw);right:max(14px,2.6vw);bottom:max(6px,1.6vh);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.fl-foot>*{pointer-events:auto}
+.fl-foot button{font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#5f5f65;background:none;border:0;padding:14px 10px;min-height:44px;cursor:pointer}
+.fl-foot button:hover,.fl-foot button:focus-visible{color:#fff;outline:none}
+.fl-hint{font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#4d4d53;transition:opacity .6s}
+#fleet.is-open .fl-hint{opacity:0}
+/* hover / tap: gold corner brackets lock on, and a label */
+#hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
+#hud.on{opacity:1}
+#hud-box{position:absolute;left:0;top:0;transition:transform .12s linear,width .12s linear,height .12s linear}
+#hud-box i{position:absolute;width:16px;height:16px;border:0 solid var(--gold)}
+#hud-box .a{left:0;top:0;border-width:1.5px 0 0 1.5px;--d:-12px,-12px}
+#hud-box .b{right:0;top:0;border-width:1.5px 1.5px 0 0;--d:12px,-12px}
+#hud-box .c{right:0;bottom:0;border-width:0 1.5px 1.5px 0;--d:12px,12px}
+#hud-box .e{left:0;bottom:0;border-width:0 0 1.5px 1.5px;--d:-12px,12px}
+#hud.on #hud-box i{animation:lock .32s cubic-bezier(.2,.7,.2,1)}
+@keyframes lock{from{transform:translate(var(--d));opacity:0}}
+#hud-lab{position:absolute;left:0;top:0;pointer-events:auto;display:block;text-align:left;background:none;border:0;border-left:1px solid rgba(255,206,64,.55);padding:2px 0 2px 12px;max-width:300px;cursor:pointer;color:inherit}
+#hud.on #hud-lab{animation:lab .45s .08s both cubic-bezier(.2,.7,.2,1)}
+@keyframes lab{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+#hud-k,#hud-c{display:block;font:700 10px/1.2 var(--news);letter-spacing:.28em;text-transform:uppercase;color:rgba(255,206,64,.7)}
+#hud-n{display:block;font:400 34px/1 var(--newsxc);letter-spacing:.07em;text-transform:uppercase;color:var(--gold);margin:6px 0 5px}
+#hud-l{display:block;font:400 13px/1.45 var(--franklin);color:#c6c6cc;margin-bottom:9px}
+#hud-c::after{content:" \2192"}
+/* the project panel */
+#panel{position:absolute;right:0;top:0;bottom:0;width:min(470px,42vw);padding:104px max(28px,3.4vw) 40px 64px;display:flex;flex-direction:column;align-items:flex-start;gap:0;
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.78) 26%,rgba(0,0,0,.94));opacity:0;transform:translateX(28px);transition:opacity .6s,transform .7s cubic-bezier(.2,.7,.2,1);overflow:auto}
+#panel.on{opacity:1;transform:none}
+.fl-shade{position:absolute;top:0;bottom:0;right:0;width:calc(min(470px,42vw) + 240px);pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.86) 230px);opacity:0;transition:opacity .5s}
+#fleet.zoomed .fl-shade{opacity:1}
+#scene{position:absolute;inset:0;background:#000;opacity:0}
+#scene.on{opacity:1}
+#scene-c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sc-veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0) 46%,rgba(0,0,0,.5) 66%,rgba(0,0,0,.8) 100%)}
+#sc-cap{position:absolute;left:max(14px,2.6vw);bottom:max(44px,6.4vh);margin:0;font:700 10.5px/1.4 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#aeb3bb;pointer-events:none}
+#fleet.has-scene .fl-orb,#fleet.has-scene .fl-shade,#fleet.has-scene #hud{display:none}
+/* planets: the ring's hint and the full-size view */
+#pl-ui{position:absolute;inset:0;pointer-events:none}
+#pl-ui .pl-hint{position:absolute;left:max(14px,2.6vw);bottom:max(44px,6.4vh);margin:0;font:700 10.5px/1.4 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#aeb3bb}
+@media (max-width:700px),(max-aspect-ratio:4/5){#pl-ui .pl-hint{display:none}}
+#pl-lb{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(0,0,0,.86);opacity:0;transition:opacity .25s;cursor:zoom-out;font-family:var(--news)}
+#pl-lb[hidden]{display:none}
+#pl-lb.on{opacity:1}
+#pl-lb img{max-width:min(92vw,1100px);max-height:76vh;object-fit:contain;box-shadow:0 30px 90px rgba(0,0,0,.6);transform:scale(.96);transition:transform .3s cubic-bezier(.2,.7,.2,1);cursor:default}
+#pl-lb.on img{transform:none}
+#pl-lb .pl-meta{display:flex;gap:22px;font:700 10.5px/1.4 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#aeb3bb}
+#pl-lb-x{position:absolute;top:18px;right:18px;font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#aeb3bb;background:none;border:0;padding:14px;min-height:44px;cursor:pointer}
+#pl-lb-x:hover,#pl-lb-x:focus-visible{color:#fff;outline:none}
+#fleet.has-statue #panel{display:none}
+#st-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+#st-ui.on{opacity:1}
+#st-ui button{pointer-events:auto;font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#8a8a90;background:none;border:0;padding:14px 0;min-height:44px;cursor:pointer}
+#st-ui button:hover,#st-ui button:focus-visible{color:#fff;outline:none}
+#st-back{position:absolute;left:max(14px,2.6vw);top:max(70px,9vh)}
+#st-read{position:absolute;right:max(14px,2.6vw);bottom:max(36px,5.6vh)}
+.st-cap{position:absolute;left:max(14px,2.6vw);bottom:max(44px,6.4vh);margin:0;font:700 10.5px/1.4 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#aeb3bb}
+.st-cap .r{display:none}#st-ui.reading .st-cap .r{display:inline}#st-ui.reading .st-cap .f{display:none}
+@media (max-width:600px){#st-read{left:max(14px,2.6vw);right:auto;bottom:calc(max(44px,6.4vh) + 20px);padding:6px 0;min-height:0}}
+.st-cap .r{display:none}#st-read .b{display:none}#st-ui.done #st-read .a{display:none}#st-ui.done #st-read .b{display:inline}
+.st-sr{position:absolute;right:max(28px,3.4vw);top:104px;width:min(360px,34vw);pointer-events:none}
+.st-sr .k{margin:0 0 14px;font:700 10.5px/1 var(--news);letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
+.st-sr h2{margin:0 0 18px;font:400 clamp(46px,5.2vw,78px)/.92 var(--newsxc);letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.st-sr p.b{margin:0;font:400 16px/1.62 var(--franklin);color:#d3d3d8}
+@media (max-width:700px),(max-aspect-ratio:4/5){.st-sr{left:22px;right:22px;top:auto;bottom:150px;width:auto;text-shadow:0 1px 10px #000,0 0 3px #000}#st-ui.reading .st-sr{display:none}.st-sr h2{font-size:38px;margin-bottom:10px}.st-sr p.b{font-size:15px}.st-cap{display:none}}
+#pn-x{font:700 10.5px/1 var(--news);letter-spacing:.2em;text-transform:uppercase;color:#7a7a80;background:none;border:0;padding:14px 0;min-height:44px;cursor:pointer;margin-bottom:22px}
+#pn-x:hover,#pn-x:focus-visible{color:#fff;outline:none}
+#pn-k{margin:0;font:700 10.5px/1 var(--news);letter-spacing:.3em;text-transform:uppercase;color:rgba(255,206,64,.7)}
+#pn-t{margin:12px 0 18px;font:400 clamp(46px,5.2vw,78px)/.92 var(--newsxc);letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+#pn-b{margin:0 0 26px;font:400 16px/1.62 var(--franklin);color:#d3d3d8;max-width:34ch}
+#pn-d{list-style:none;margin:0 0 30px;padding:0;width:100%;max-width:300px}
+#pn-d li{font:700 10.5px/1 var(--news);letter-spacing:.22em;text-transform:uppercase;color:#9a9aa1;padding:12px 0;border-top:1px solid rgba(255,206,64,.2)}
+#pn-d li:last-child{border-bottom:1px solid rgba(255,206,64,.2)}
+#pn-d{max-width:340px}#pn-d li b{display:block;margin-bottom:8px;color:var(--gold)}#pn-d li span{display:block;font:400 14.5px/1.5 var(--franklin);letter-spacing:0;text-transform:none;color:#d3d3d8}
+#pn-a{font:700 11px/1 var(--news);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(255,206,64,.55);padding:16px 22px;text-decoration:none;min-height:44px}
+#pn-a:hover,#pn-a:focus-visible{background:var(--gold);color:#000;outline:none}
+.no-gl #fleet .fl-hint{display:none}
+#fleet.still *,#fleet.still{transition:none!important;animation:none!important}
+/* [lightspeed] during a jump: the canvas sits over the project's own view, the project's UI is revealed by the jump, the chrome steps aside */
+.fl-top,.fl-foot{transition:opacity .5s}
+#fleet.jumping #fleet-gl{z-index:1;cursor:default}#fleet.jumping #panel,#fleet.jumping #st-ui{z-index:2;transition:none}
+#fleet.jumping #st-ui button{pointer-events:none}
+#fleet.jumping #hud,#fleet.arriving #hud{display:none}
+#fleet.jumping .fl-top,#fleet.jumping .fl-foot,#fleet.jumping .fl-orb{opacity:0;pointer-events:none;transition:opacity .25s}
+/* [fix, independent of the jump] the closed panel is still display:flex (it overrides [hidden]) and, though invisible, it swallowed clicks on ships behind it */
+#panel:not(.on),#fleet.jumping #panel{pointer-events:none}
+@media (max-width:700px),(max-aspect-ratio:4/5){
+  .fl-logo{width:84px}
+  #fl-nav{position:fixed;left:0;right:0;bottom:max(2px,env(safe-area-inset-bottom));justify-content:space-around;padding:0 4px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.7))}
+  #fl-nav button{letter-spacing:.14em;font-size:10.5px;padding:14px 6px}
+  .fl-top{padding:10px 16px}
+  .fl-foot{position:absolute;z-index:3;top:10px;bottom:auto;left:auto;right:6px}
+  .fl-hint{display:none}
+  .fl-orb{right:0;bottom:auto;top:62px;gap:16px;font-size:9.5px;letter-spacing:.16em}
+  #hud-n{font-size:28px}#hud-lab{max-width:250px}
+  #panel{top:auto;left:0;width:auto;max-height:58vh;padding:34px 22px 64px;transform:translateY(28px);background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.88) 14%,#000)}
+  .fl-shade{display:none}
+  .sc-veil{background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 46%,rgba(0,0,0,.85) 62%)}
+  #sc-cap{bottom:auto;top:auto;left:22px;bottom:calc(58vh + 10px)}
+  .sc-veil{background:linear-gradient(180deg,rgba(0,0,0,0) 34%,rgba(0,0,0,.6) 44%,#000 52%)}
+  #pn-x{margin-bottom:6px}#pn-b{display:none}#pn-d{margin-bottom:16px;max-width:none}#pn-d li{padding:9px 0}#pn-d li b{margin-bottom:5px}#pn-d li span{font-size:13.5px;line-height:1.42}#panel{overflow-y:auto}
+}
+#start{position:fixed;inset:0;z-index:9;display:grid;place-items:center;align-content:center;gap:14px;background:#000;transition:opacity .6s}
+#start.off{opacity:0;pointer-events:none}
+#start button{font:400 15px var(--helv);letter-spacing:.18em;text-transform:uppercase;color:#fff;background:none;border:1px solid #3a3a3e;padding:16px 34px;min-height:48px;cursor:pointer}
+#start button:hover,#start button:focus-visible{border-color:#fff;outline:none}
+#start p{margin:0;color:#6b6b70;font:400 12px var(--helv);letter-spacing:.06em}
+#sp-wrap{position:fixed;left:max(12px,2vw);bottom:max(10px,2vh);z-index:4;width:300px;height:80px;opacity:0;transition:opacity 1.2s;border-radius:12px;overflow:hidden}
+#sp-wrap.on{opacity:.8}#sp-wrap:hover{opacity:1}
+@media(max-width:600px){#sp-wrap{width:220px}}
+.rm #crawl{perspective:none;overflow:auto;pointer-events:auto;height:100vh;top:0;transform:translateX(-50%)}
+.rm .plane{position:relative;left:auto;margin:10vh auto 24vh;height:auto;transform:none;width:min(88vw,760px)}
+.rm #txt{position:static;font-size:clamp(18px,2.4vw,26px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="frame" id="prod"><img src="logo-silver.svg" alt="Boring"></div>
+<div class="frame" id="blue"><p>A long time ago in a galaxy thats<br>lowkey pretty close to u.</p></div>
+<div class="frame" id="blast"><svg viewBox="0 0 48.46 9.59" role="img" aria-label="BORING">__PATHS__</svg></div>
+<div class="frame" id="crawl"><div class="plane"><div id="txt">
+<p class="ep"><span>Episode I</span></p>
+<p class="ttl"><span>A NEW AGENCY</span></p>
+<p>It is a period of beige. Across the galaxy, ordinary products hide behind ordinary websites, and nobody has looked twice at the paperclip.</p>
+<p>Striking from a hidden studio, the rebels of BORING have won their first two battles, launching CRYO and ROVNER &amp; CO as if each were the most important object in the whole universe.</p>
+<p>Now, armed with a single paperclip and the belief that anything can be extraordinary from the right angle, BORING races towards its next mission, a product that might be yours....</p>
+</div></div></div>
+<div class="ui" id="skip"><button type="button" id="skipb">Skip intro &rarr;</button></div>
+<div class="ui" id="end"><button type="button" class="go" id="enter">Enter</button><button type="button" id="again">Watch again</button></div>
+<div id="fleet" aria-hidden="true">
+<canvas id="fleet-gl" aria-hidden="true"></canvas>
+<div id="hud" aria-hidden="true"><div id="hud-box"><i class="a"></i><i class="b"></i><i class="c"></i><i class="e"></i></div><button type="button" id="hud-lab" tabindex="-1"><span id="hud-k"></span><span id="hud-n"></span><span id="hud-l"></span><span id="hud-c"></span></button></div>
+<header class="fl-top"><span class="fl-logo"><svg viewBox="0 0 48.46 9.59" role="img" aria-label="Boring"><g fill="currentColor">__PATHS__</g></svg></span>
+<nav id="fl-nav" aria-label="Main"><button type="button" data-k="cryo" aria-current="false">CRYO</button><button type="button" data-k="rovner" aria-current="false">Rovner &amp; Co</button><button type="button" data-k="about" aria-current="false">About</button><button type="button" data-k="contact" aria-current="false">Contact</button></nav></header>
+<div id="scene" hidden aria-hidden="true"><canvas id="scene-c"></canvas><div class="sc-veil"></div><p id="sc-cap"></p></div>
+<div id="pl-ui" hidden><p class="pl-hint">Drag to turn the ring &middot; click a picture</p></div><div id="pl-lb" hidden role="dialog" aria-label="Picture"><button type="button" id="pl-lb-x">Close &times;</button><img id="pl-lb-img" alt=""><div class="pl-meta"><span id="pl-lb-n"></span><span id="pl-lb-cap"></span></div></div><div id="st-ui" hidden><button type="button" id="st-back">&larr; Back to the fleet</button><p class="st-cap"><span class="f">Plate 03 &mdash; The relic, waking up</span><span class="r">Plate 03 &mdash; The inscription</span></p><button type="button" id="st-read"><span class="a">Skip to the inscription &rarr;</span><span class="b">Watch again &#8635;</span></button><div class="st-sr" role="region" aria-label="About Boring"><p class="k">About</p><h2>Boring</h2><p class="b">Boring is a design studio. We sweat the details nobody notices.</p></div></div>
+<div class="fl-shade" aria-hidden="true"></div>
+<section id="panel" aria-labelledby="pn-t" hidden><button type="button" id="pn-x">&larr; Back to the fleet</button><p id="pn-k"></p><h2 id="pn-t"></h2><p id="pn-b"></p><ul id="pn-d"></ul><a id="pn-a" rel="noopener"></a></section>
+<div class="fl-orb" aria-hidden="true"><span><i></i>Drag to turn</span><span class="m">Scroll to zoom<i></i></span><span class="t">Pinch to zoom<i></i></span></div>
+<div class="fl-foot"><button type="button" id="again2">Watch the intro again</button><span class="fl-hint" aria-hidden="true">Each ship is a project. Hover to scan, click to board.</span></div>
+</div>
+<div id="sp-wrap" aria-label="Music: Main Title, John Williams and the London Symphony Orchestra, on Spotify"><div id="sp"></div></div>
+<div id="start"><button type="button" id="begin">Begin</button><p>Sound on. Music plays through Spotify.</p></div>
+<p class="sr" aria-live="polite" id="sr"></p>
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prodImg=document.querySelector('#prod img'),blueP=document.querySelector('#blue p'),logo=document.querySelector('#blast svg'),txt=$('txt'),stars=$('stars');
+const sm=(a,b,x)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
+/* Timings measured frame by frame from the official clip (blue line in at 0.27s, out 4.50-4.80s, logo blast 7.34s, crawl's first line crossing the bottom 17.13s). */
+const B=6;                                  // our blue line starts here (after our own logo card)
+const T={prodIn:.6,prodOut:5,blueIn:B,blueOn:B+.28,blueOff:B+4.23,blueGone:B+4.53,blast:B+7.07,crawl:B+16.74};
+// logo width as a share of the picture width, every 0.2s after the blast (measured, smoothed)
+const LW=[1.0700,0.9164,0.7868,0.6754,0.5729,0.4815,0.4077,0.3483,0.3000,0.2612,0.2294,0.2031,0.1813,0.1629,0.1474,0.1342,0.1229,0.1130,0.1044,0.0967,0.0898,0.0839,0.0787,0.0742,0.0705,0.0674,0.0644,0.0615,0.0588,0.0563,0.0539,0.0515,0.0490,0.0466,0.0448,0.0432,0.0417,0.0403,0.0390,0.0372,0.0352,0.0338,0.0330,0.0323,0.0312,0.0299,0.0288,0.0280,0.0272,0.0265,0.0257,0.0250,0.0242,0.0235,0.0229,0.0222,0.0216,0.0209,0.0203,0.0197,0.0191,0.0186,0.0180];
+const logoW=lt=>{const i=lt/.2,a=Math.floor(i),f=i-a;if(a>=LW.length-1)return LW[LW.length-1];return Math.exp(Math.log(LW[a])*(1-f)+Math.log(LW[a+1])*f)};
+const SPEED=.07596;                         // crawl speed along the tilted plane, in picture heights per second
+let W=0,H=0,endAt=999;
+const sizeFrame=()=>{const vw=innerWidth,vh=innerHeight;W=Math.min(vw,vh*2.34);H=W/2.34;
+  const r=document.documentElement.style;r.setProperty('--W',W+'px');r.setProperty('--H',H+'px');makeStars();
+  // the crawl ends once its last line is a few pixels tall near the vanishing point
+  endAt=T.crawl+(txt.offsetHeight+3.6*1.143*H)/(SPEED*H)};
+// stars: sparse and dim, like the film (about 60 per picture-height squared, mostly 20-35% bright), and still
+const sx=stars.getContext('2d');
+function makeStars(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;stars.width=w*d;stars.height=h*d;sx.clearRect(0,0,stars.width,stars.height);
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const L=window.__starList=[];/* [lightspeed] the stars, in CSS px [x,y,r,alpha], so the jump can stretch these exact stars */
+  const n=Math.round(60*w*h/(H*H||1));for(let i=0;i<n;i++){const q=rnd(),a=q<.7?.2+rnd()*.15:q<.95?.35+rnd()*.15:.5+rnd()*.15;
+    const x=rnd()*w*d,y=rnd()*h*d,r=(.45+rnd()*.6)*d;L.push([x/d,y/d,r/d,a]);/* [lightspeed] same draws, same order */
+    sx.globalAlpha=a;sx.fillStyle='#fff';sx.beginPath();sx.arc(x,y,r,0,6.283);sx.fill()}sx.globalAlpha=1}
+let t0=performance.now(),done=true,said='';
+const say=m=>{if(m!==said){said=m;$('sr').textContent=m}};
+// music: the original 1977 "Main Title" (John Williams, London Symphony Orchestra) through Spotify's embed
+const TRACK='spotify:track:3ZSf1TJZyRb0rnWYuUtdX4';
+let ctrl=null,asked=0,started=false;
+window.onSpotifyIframeApiReady=API=>{API.createController($('sp'),{uri:TRACK,width:'100%',height:80},c=>{ctrl=c;
+  c.addListener('playback_update',e=>{const d=e.data||{};
+    if(!started&&asked&&!d.isPaused&&d.position>0){started=true;t0=performance.now()-(T.blast*1000+Math.min(d.position,1500))}})})};
+{const sc=document.createElement('script');sc.src='https://open.spotify.com/embed/iframe-api/v1';sc.async=true;document.body.appendChild(sc);}
+const stopMusic=()=>{try{ctrl&&ctrl.pause()}catch(e){}};
+let frozen=null;
+const frame=now=>{
+  let t=frozen!==null?frozen:(now-t0)/1000;
+  if(ctrl&&!reduce){
+    if(!asked&&t>=T.blast-.4){asked=now;try{ctrl.seek(0);ctrl.play()}catch(e){}}
+    if(asked&&!started&&t>T.blast&&now-asked<2900){t0=now-T.blast*1000;t=T.blast}}
+  $('sp-wrap').classList.toggle('on',started&&!done);
+  // 0. our logo
+  prodImg.style.opacity=sm(T.prodIn,T.prodIn+1,t)*(1-sm(T.prodOut-1,T.prodOut,t));
+  // 1. the blue line: quick fade in, hold, quick fade out, then 2.5s of black
+  blueP.style.opacity=sm(T.blueIn,T.blueOn,t)*(1-sm(T.blueOff,T.blueGone,t));
+  if(t>T.blueIn&&t<T.blueGone)say(blueP.textContent);
+  // 2. the blast: stars and logo arrive on the same frame; the logo flies away along the measured curve
+  const on=t>=T.blast;stars.style.opacity=on?1:0;
+  if(on&&!reduce){const lt=t-T.blast;
+    logo.style.opacity=1-sm(11.5,12.4,lt);
+    logo.style.width=(logoW(lt)*W)+'px';logo.style.transform='translate(-50%,-50%)';}
+  else logo.style.opacity=0;
+  // 3. the crawl, at the measured speed, starting 9.79s after the blast
+  if(!reduce){const s=Math.max(0,t-T.crawl)*SPEED*H;txt.style.transform=`translateY(${-s}px)`;
+    if(t>=T.crawl&&t<T.crawl+1)say('The crawl begins: '+txt.textContent.replace(/\s+/g,' ').trim());}
+  $('skip').classList.toggle('on',t>1&&t<endAt);
+  $('end').classList.toggle('on',t>=endAt-3);
+  if(!done)requestAnimationFrame(frame);
+};
+const restart=()=>{window.__fleet&&__fleet.stop();document.body.classList.remove('fleet-on');stopMusic();asked=0;started=false;done=false;said='';t0=performance.now();requestAnimationFrame(frame)};
+const jumpEnd=()=>{stopMusic();asked=asked||1;started=true;t0=performance.now()-(endAt+.1)*1000};
+const enter=()=>{stopMusic();document.body.classList.add('fleet-on');window.__fleet&&__fleet.start();setTimeout(()=>{done=true},1100);document.querySelector('#fl-nav button').focus({preventScroll:true})};
+$('skipb').addEventListener('click',jumpEnd);$('enter').addEventListener('click',enter);
+$('again').addEventListener('click',restart);$('again2').addEventListener('click',restart);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.body.classList.contains('fleet-on')&&!done)jumpEnd()});
+sizeFrame();addEventListener('resize',sizeFrame);document.fonts&&document.fonts.ready.then(sizeFrame);
+window.__intro={freeze:s=>{frozen=s},seek:s=>{t0=performance.now()-s*1000},state:()=>({ctrl:!!ctrl,asked:!!asked,started,t:(performance.now()-t0)/1000,endAt})};
+$('begin').addEventListener('click',()=>{$('start').classList.add('off');$('begin').blur();done=false;t0=performance.now();
+  if(reduce){document.body.classList.add('rm');stars.style.opacity=1;t0=performance.now()-(endAt+.1)*1000;}
+  requestAnimationFrame(frame);setTimeout(()=>$('start').remove(),700)});
+$('begin').focus();
+}
+</script>
+__FLEET__
+__HOT__
+</body>
+</html>

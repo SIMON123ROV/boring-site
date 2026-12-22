@@ -72,15 +72,17 @@ def warroom():
 <style>{FULL}</style>
 </head><body>
 {sec}
-<script src="phos.js"></script>
-<script src="common.js"></script>
-<script src="w.js"></script>
+__INLINE__
 </body></html>'''
     wr(os.path.join(d, 'index.html'), page)
     w = rd(os.path.join(a, 'w.js'))
     # a picked system jumps straight to its project (the end card was the pre-vis chooser)
     w = sub1(w, "  function showEnd() {\n", "  function showEnd() {\n    if (window.BORING) { BORING.go(target.id === 'cryo' ? '/cryo' : '/rovner-co'); return; }\n", 'w showEnd')
     wr(os.path.join(d, 'w.js'), w)
+    # one document, no extra requests: the three scripts go inline (fewer chances for a CDN hiccup)
+    inl = ''.join('<script>\n' + rd(os.path.join(d, f)).replace('</script', '<\\/script') + '\n</script>\n' for f in ['phos.js', 'common.js', 'w.js'])
+    h2 = rd(os.path.join(d, 'index.html')).replace('__INLINE__', inl)
+    wr(os.path.join(d, 'index.html'), h2)
 
 
 # ---------- the arrival: drop-out and scan over a project's world ----------

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRYO logo</title>
-<meta name="claude:search" content="The CRYO logo, measured: the Cryo wordmark and its trademark sign taken apart and rebuilt from the vector file, with baseline, x-height, gaps, stems, clear space, sizes, colour and the mark on the shot label, the display tray and the site header.">
+<meta name="claude:search" content="The CRYO logo, measured: the Cryo wordmark and its trademark sign taken apart and rebuilt from the vector file, with baseline, x-height, gaps, stems, clear space, sizes, colour and the mark in the site header.">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -64,24 +64,21 @@
 <section class="sec" id="space">
   <div class="sh"><h2 data-decode>Space</h2><span class="cnt">(01)</span></div>
   <div class="g4 mh"><p class="meta c1">Chapter 02</p><p class="meta c2">Clear space</p><p class="meta c3">Unit</p><p class="c4 txt">The unit is taken from the mark: the depth of the y below the baseline, {{desc}}. That is {{desc_pct}} of the mark's height.</p></div>
-  <p class="stmt"><span class="tag">RULE</span>Keep one descender clear on every side.</p>
-  <div class="sp"><div class="in"><svg id="spsvg" role="img" aria-label="The mark with one descender of clear space on every side"></svg></div></div>
-  <div class="cap"><span>Mark {{W}} × {{H}}</span><span>With clear space {{sp_w}} × {{sp_h}}</span></div>
+  <p class="stmt"><span class="tag">MEASURED</span>All current uses keep at least one descender clear.</p>
+  <div class="sp"><div class="in"><svg id="spsvg" role="img" aria-label="The mark with one descender of space marked on every side"></svg></div></div>
+  <div class="cap"><span>Mark {{W}} × {{H}}</span><span>With one descender each side {{sp_w}} × {{sp_h}}</span></div>
   <div class="gap"></div>
   <ul class="list facts">
-    <li><b>Checked against</b><span class="s2">Space kept, nearest edge</span><span class="e">Space needed</span></li>
-    <li><b>Shot label</b><span class="s2 num">{{lab_kept}} mm, to the stripe above</span><span class="e num">{{lab_need}} mm</span></li>
-    <li><b>Tray, front wall</b><span class="s2 num">{{tray_kept}} pt, to the top and left edges</span><span class="e num">{{tray_need}} pt</span></li>
+    <li><b>Checked against</b><span class="s2">Space kept, nearest edge</span><span class="e">One descender at that size</span></li>
     <li><b>drinkcryo.com header</b><span class="s2 num">{{site_kept}} px, to the left edge</span><span class="e num">{{site_need}} px</span></li>
   </ul>
 </section>
 
 <!-- SIZE -->
 <section class="sec" id="size">
-  <div class="sh"><h2 data-decode>Size</h2><span class="cnt">(06)</span></div>
+  <div class="sh"><h2 data-decode>Size</h2><span class="cnt">(05)</span></div>
   <div class="g4 mh"><p class="meta c1">Chapter 03</p><p class="meta c2">Small and large</p><p class="meta c3">Limit</p><p class="c4 txt">The lightest upright in the file is a stem of the M, {{s_m1}} wide. At {{site_w}} px across it is {{px_site}} px. Below that it is less than one pixel.</p></div>
   <ul class="ladder" id="ladder">
-    <li data-w="{{lab_px}}"><span>{{lab_px}} px<i>Shot label, {{lab_w}} mm at 96 px per inch</i><i class="num">M stem {{px_lab}} px, {{mm_lab}} mm in print</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:{{lab_px}}px"></svg></li>
     <li data-w="{{site_w}}"><span>{{site_w}} px<i>drinkcryo.com header</i><i class="num">M stem {{px_site}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:{{site_w}}px"></svg></li>
     <li data-w="202"><span>202 px<i class="num">M stem {{px_202}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:202px"></svg></li>
     <li data-w="404"><span>404 px<i class="num">M stem {{px_404}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:404px"></svg></li>
@@ -94,47 +91,23 @@
 
 <!-- COLOUR -->
 <section class="sec" id="colour">
-  <div class="sh"><h2 data-decode>Colour</h2><span class="cnt">(03)</span></div>
-  <div class="g4 mh"><p class="meta c1">Chapter 04</p><p class="meta c2">Brand system<br>colour rules</p><p class="meta c3">Rule</p><p class="c4 txt">The file has one fill. The mark is white or black, never both. It takes its ground from the brand system: black, white, or yellow.</p></div>
+  <div class="sh"><h2 data-decode>Colour</h2><span class="cnt">(02)</span></div>
+  <div class="g4 mh"><p class="meta c1">Chapter 04</p><p class="meta c2">Brand system<br>colour rules</p><p class="meta c3">Rule</p><p class="c4 txt">The file has one fill. The mark is white or black, never both. It sits on black or on white.</p></div>
   <div class="tiles">
     <div class="tile k"><svg data-mark viewBox="0 0 {{W}} {{H}}"></svg><span>White on black</span><span class="num">21 : 1</span></div>
     <div class="tile w"><svg data-mark viewBox="0 0 {{W}} {{H}}"></svg><span>Black on white</span><span class="num">21 : 1</span></div>
-    <div class="tile y"><svg data-mark viewBox="0 0 {{W}} {{H}}"></svg><span>Black on yellow</span><span class="num">15.6 : 1</span></div>
   </div>
   <div class="gap"></div>
   <ul class="list">
-    <li><b>White on black</b><span class="s2">The shot label, the tray, the site header.</span><span class="e">#FFFFFF on #000000</span></li>
+    <li><b>White on black</b><span class="s2">The site header.</span><span class="e">#FFFFFF on #000000</span></li>
     <li><b>Black on white</b><span class="s2">White is the ground on documents and cartons.</span><span class="e">#000000 on #FFFFFF</span></li>
-    <li><b>Black on yellow</b><span class="s2">Yellow carries black type. One yellow element per surface.</span><span class="e">#000000 on #FFDD00</span></li>
   </ul>
-  <div class="g4 two"><p class="meta c1">Never</p><ul class="arrows c2s"><li>The mark in yellow on white. It reads at 1.3 : 1.</li><li>The mark in red. Red is for lines.</li><li>A second colour inside the mark.</li></ul></div>
 </section>
 
 <!-- IN USE -->
 <section class="sec" id="in-use">
-  <div class="sh"><h2 data-decode>In use</h2><span class="cnt">(03)</span></div>
-  <div class="g4 mh"><p class="meta c1">Chapter 05</p><p class="meta c2">Label artwork<br>Tray dieline<br>drinkcryo.com</p><p class="meta c3">Source</p><p class="c4 txt">Drawn from the print artwork and the live site. No photographs. Positions are read from the files.</p></div>
-
-  <h3 class="sub"><span>Shot label</span><small class="num">{{lab_W}} × {{lab_H}} mm</small></h3>
-  <div class="work k"><div class="mz" data-g="k">{{LABEL}}</div></div>
-  <ul class="list facts after">
-    <li><b>Mark</b><span class="s2 num">{{lab_w}} × {{lab_h}} mm</span><span class="e num">{{lab_wpct}} of the label's length</span></li>
-    <li><b>Position</b><span class="s2 num">Centred on the front panel, {{lab_top}} mm from the top edge</span><span class="e num">Centre at {{lab_cx}} mm</span></li>
-    <li><b>Colour</b><span class="s2">White on black</span><span class="e">One per label</span></li>
-  </ul>
-  <div class="g4 pl"><figure><svg id="plab" role="img" aria-label="Line diagram: the mark on the front panel of the label"></svg></figure><p class="meta num">Front panel, top 12 mm.<br>Panel {{lab_panel}} mm wide. Mark centred on it.<br>Top edge to mark {{lab_top}} mm. Stripe to mark {{lab_kept}} mm.</p></div>
-
-  <h3 class="sub"><span>Display tray, front wall</span><small class="num">{{tr_W}} × {{tr_H}} pt</small></h3>
-  <div class="work k pad"><div class="mz" data-g="k">{{TRAY}}</div></div>
-  <ul class="list facts after">
-    <li><b>Mark</b><span class="s2 num">{{tr_w}} pt wide: half the width of the number below it</span><span class="e num">{{tr_wpct}} of the wall</span></li>
-    <li><b>Position</b><span class="s2 num">Top left. {{tray_kept}} pt from the top edge, {{tray_kept}} pt from the left</span><span class="e num">All four margins {{tray_kept}} pt</span></li>
-    <li><b>Colour</b><span class="s2">White on black</span><span class="e">One per wall</span></li>
-  </ul>
-  <div class="g4 pl"><figure class="tall"><svg id="ptray" role="img" aria-label="Line diagram: the mark on the tray's front wall, with margins and columns"></svg></figure><p class="meta num">Front wall.<br>Margins {{tray_kept}} pt. Two columns of {{tr_col}} pt, {{tray_kept}} pt apart.<br>Mark {{tr_w}} pt: half a column.</p></div>
-  <div class="gap"></div>
-  <div class="work flat"><div class="mz" data-g="w"><img src="img/tray-flat.webp" width="2400" height="1171" alt="The tray exterior artwork as a flat sheet. The mark appears once, on the front wall." loading="lazy"></div></div>
-  <div class="cap"><span>The tray exterior, flat. The mark appears once.</span><span class="num">Sheet {{sheet}} mm</span></div>
+  <div class="sh"><h2 data-decode>In use</h2><span class="cnt">(01)</span></div>
+  <div class="g4 mh"><p class="meta c1">Chapter 05</p><p class="meta c2">drinkcryo.com</p><p class="meta c3">Source</p><p class="c4 txt">Read from the live site. No photographs. The position is measured on the page.</p></div>
 
   <h3 class="sub"><span>Site header</span><small class="num">{{site_w}} × {{site_h}} px</small></h3>
   <div class="hdr" aria-label="The drinkcryo.com header at its real size"><div class="row"><svg data-mark viewBox="0 0 {{W}} {{H}}"></svg><nav aria-hidden="true">CREATINE VALUES ACCOUNT</nav></div></div>

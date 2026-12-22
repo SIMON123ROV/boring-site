@@ -1,7 +1,7 @@
 /* CRYO logo viewer.
    Motion: RAMP cubic-bezier(.5,.092,.1,1) glide; SNAP cubic-bezier(.85,0,.15,1) lock. Durations 200 / 300 / 450 / 675 / 1010 ms.
    Five moving ideas, the same family as the brand viewer: decode text, the mark drawn along its own paths,
-   the build tied to scroll, tray-module mosaic, smooth scroll.
+   the build tied to scroll, mosaic, smooth scroll.
    Every line in the diagrams is placed from window.CRYO, which tools/gen.py writes from the measured file. */
 (() => {
 'use strict';
@@ -181,29 +181,6 @@ const dimH = (g, y, x0, x1, t = 1.6) => { line(g, x0, y, x1, y); line(g, x0, y -
   dimV(sv, B.C.x1 / 2, -d, 0); dimV(sv, B.C.x1 / 2, H, H + d); dimH(sv, H / 2, -d, 0); dimH(sv, H / 2, W, W + d);
 })();
 
-/* ---------------- placement on the label and on the tray wall, as line diagrams */
-(() => {
-  const a = $('#plab'), P = M.lab;
-  if (a) {
-    const x0 = P.cx - P.panel / 2, hh = 12;
-    a.setAttribute('viewBox', [x0 - .2, -.2, P.panel + .4, hh + .4].join(' '));
-    el('path', { d: `M${x0} ${hh}V0H${x0 + P.panel}V${hh}`, class: 'kl' }, a);
-    const g = el('g', { transform: `translate(${P.tx} ${P.ty}) scale(${P.sc})` }, a); M.paths.forEach(d => el('path', { d }, g));
-    line(a, x0, P.stripe, x0 + P.panel, P.stripe); line(a, P.cx, 0, P.cx, hh);
-    dimV(a, P.tx - 1.2, 0, P.ty, .35); dimH(a, P.ty + H * P.sc + 1, P.tx, P.tx + W * P.sc, .35);
-  }
-  const b = $('#ptray'), T = M.tray;
-  if (b) {
-    b.setAttribute('viewBox', [-.6, -.6, T.TW + 1.2, T.TH + 1.2].join(' '));
-    el('rect', { x: 0, y: 0, width: T.TW, height: T.TH, class: 'kl' }, b);
-    const g = el('g', { transform: `translate(${T.MG} ${T.MG}) scale(${T.ts})` }, b); M.paths.forEach(d => el('path', { d }, g));
-    el('rect', { x: T.MG, y: T.MG, width: T.TW - 2 * T.MG, height: T.TH - 2 * T.MG, class: 'rl' }, b);
-    line(b, T.MG + T.col, T.MG, T.MG + T.col, T.TH - T.MG); line(b, T.MG * 2 + T.col, T.MG, T.MG * 2 + T.col, T.TH - T.MG);
-    line(b, T.MG + T.col / 2, T.MG, T.MG + T.col / 2, T.MG + H * T.ts + 6);
-    dimH(b, T.MG + H * T.ts + 3, T.MG, T.MG + T.col / 2, 1.2);
-  }
-})();
-
 /* ---------------- the sign and the o, enlarged */
 (() => {
   const sv = $('#zsvg'); if (!sv) return;
@@ -224,7 +201,7 @@ const dimH = (g, y, x0, x1, t = 1.6) => { line(g, x0, y, x1, y); line(g, x0, y -
   fit(); addEventListener('resize', fit);
 })();
 
-/* ---------------- mosaic: the work resolves through the tray module, 7 columns, then 14, 28, 56, 112 */
+/* ---------------- mosaic: the work resolves through a module, 7 columns, then 14, 28, 56, 112 */
 function srcOf(box) {
   const im = box.querySelector(':scope > img');
   if (im) return im.complete && im.naturalWidth ? Promise.resolve(im) : new Promise(r => { im.loading = 'eager'; im.onload = () => r(im); im.onerror = () => r(null); });
@@ -257,7 +234,7 @@ function mosaic(box) {
         x.fillStyle = ground; x.fillRect(0, 0, w, h);
         x.imageSmoothingEnabled = false; x.drawImage(off, 0, 0, cols, rows, 0, 0, cols * cell, rows * cell);
         if (i < 2) {
-          // the first two passes read as tray modules: rounded cells cut out of the ground
+          // the first two passes read as modules: rounded cells cut out of the ground
           const g = Math.max(1, cell * .04), rr = (cell - g) * .158;
           x.beginPath(); x.rect(0, 0, w, h);
           for (let yy = 0; yy < rows; yy++) for (let xx = 0; xx < cols; xx++) x.roundRect(xx * cell + g / 2, yy * cell + g / 2, cell - g, cell - g, rr);

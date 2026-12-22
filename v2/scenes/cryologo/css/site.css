@@ -1,5 +1,5 @@
 /* CRYO logo viewer. Same system as the CRYO brand viewer: Helvetica Neue only, black and white,
-   yellow #FFDD00 once per screen, red #FD0000 only as 1 px hairlines on measured facts. 8 px baseline. */
+   red #FD0000 only as 1 px hairlines on measured facts. 8 px baseline. */
 :root{--k:#000;--w:#fff;--y:#FFDD00;--r:#FD0000;--m:16px;--ramp:cubic-bezier(.5,.092,.1,1);--snap:cubic-bezier(.85,0,.15,1);--f:"Helvetica Neue",Helvetica,Arial,sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}

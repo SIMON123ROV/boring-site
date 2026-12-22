@@ -80,6 +80,34 @@ body>*:not(.bz-root){display:none!important}
 .bz-index .tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border:1px solid #57524a;margin-left:6px;color:#d9d3c6}
 .bz-index .tag.real{border-color:#ff4a1e;color:#ff8a5c}
 @media(max-width:600px){.bz-index li{grid-template-columns:minmax(0,1fr);gap:2px}.bz-btn{min-height:40px;min-width:40px;padding:0 11px;justify-content:center}.bz-btn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+/* the cursor: a hairline crosshair and one word for what a click does; over empty space in a project it becomes the
+   project's moon in miniature, with "Back to orbit" passing through a bracketed window one word at a time */
+html.bz-nocur,html.bz-nocur *{cursor:none!important}
+.bz-cur{position:fixed;left:0;top:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .25s;--ink:#ECE6D8;--ease:cubic-bezier(.625,.05,0,1);font:500 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.bz-cur.show{opacity:1}
+.bz-cur.light{--ink:#161618}
+.bz-cur:not(.light) i,.bz-cur:not(.light) .cl,.bz-cur:not(.light) .mqw{filter:drop-shadow(0 0 2px rgba(0,0,0,.55))}
+.bz-cur i{position:absolute;left:0;top:0;width:13px;height:13px;translate:-50% -50%;transition:rotate .45s var(--ease),scale .45s var(--ease),opacity .25s}
+.bz-cur i::before,.bz-cur i::after{content:"";position:absolute;background:var(--ink)}
+.bz-cur i::before{left:0;right:0;top:50%;height:1px;margin-top:-.5px}
+.bz-cur i::after{top:0;bottom:0;left:50%;width:1px;margin-left:-.5px}
+.bz-cur.btn i{rotate:45deg;scale:.8}
+.bz-cur.home i{scale:0;opacity:0}
+.bz-cur .cl{position:absolute;left:12px;top:9px;white-space:nowrap;transition:opacity .2s,translate .3s var(--ease)}
+.bz-cur .cl.out{opacity:0;translate:0 -4px}
+.bz-cur.home .cl{opacity:0}
+.bz-cur .pp{position:absolute;left:0;top:0;width:68px;height:68px;translate:-50% -50%;scale:.2;opacity:0;transition:scale .6s var(--ease),opacity .3s}
+.bz-cur .pp canvas{display:block;width:100%;height:100%}
+.bz-cur.rv .pp canvas{filter:sepia(.55) saturate(1.5) hue-rotate(-12deg) brightness(.92)}
+.bz-cur.home .pp{scale:1;opacity:1}
+.bz-cur .mqw{position:absolute;left:32px;top:-.65em;height:1.3em;line-height:1.3em;display:flex;align-items:center;font-style:normal;opacity:0;translate:-8px 0;transition:opacity .3s,translate .5s var(--ease)}
+.bz-cur .mqw::before{content:"["}.bz-cur .mqw::after{content:"]"}
+.bz-cur.home .mqw{opacity:1;translate:0 0}
+.bz-cur .mq{position:relative;display:block;height:1.3em;overflow:hidden;font-style:normal}
+.bz-cur .mq s{position:absolute;left:0;top:0;height:100%;text-decoration:none;will-change:transform}
+.bz-cur .mq s b{position:absolute;top:0;font-weight:inherit;white-space:nowrap}
+.bz-cur .mq.still{overflow:visible;padding:0 .35em}.bz-cur .mq.still s{position:static;transform:none!important}.bz-cur .mq.still s b{position:static}
+.bz-root.pull .bz-frame.on{transition:transform .75s cubic-bezier(.7,0,.84,0),opacity .75s ease-in,filter .75s;filter:blur(2px) brightness(.6)}
 @media (prefers-reduced-motion:reduce){.bz-frame{transition:none}.bz-load i::after{animation:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   if (!document.querySelector('link[href*="IBM+Plex+Mono"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=IBM+Plex+Mono:wght@500&display=swap'; document.head.appendChild(l); }
@@ -87,10 +115,11 @@ body>*:not(.bz-root){display:none!important}
   const root = document.createElement('div'); root.className = 'bz-root';
   root.innerHTML = `<div class="bz-veil"></div><div class="bz-load"><i></i><span>Loading</span></div>
 <div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
-<div class="bz-chrome hide"><button class="bz-btn" type="button" data-home aria-label="Home" hidden>\u2190<span class="lbl">Home</span></button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
+<div class="bz-cur" aria-hidden="true"><i></i><span class="cl"></span><b class="pp"><canvas></canvas></b><em class="mqw"><em class="mq"><s></s></em></em></div>
+<div class="bz-chrome hide"><button class="bz-btn" type="button" data-home aria-label="Home" hidden>\u2190<span class="lbl">Home</span></button><button class="bz-btn" type="button" data-orbit hidden>Back to orbit</button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
   const mount = () => { if (!root.isConnected) document.body.appendChild(root); };
   const veil = root.querySelector('.bz-veil'), loader = root.querySelector('.bz-load'), chrome = root.querySelector('.bz-chrome');
-  const bHome = chrome.querySelector('[data-home]'), bMute = chrome.querySelector('[data-mute]'), ret = root.querySelector('.bz-ret'), dot = root.querySelector('.bz-dot');
+  const bOrbit = chrome.querySelector('[data-orbit]'), bHome = chrome.querySelector('[data-home]'), bMute = chrome.querySelector('[data-mute]'), ret = root.querySelector('.bz-ret'), dot = root.querySelector('.bz-dot');
 
   /* ---------- sound: one switch for the whole site. Pieces make their AudioContext through the shell, which can
      start it (the click that led here counts) and silence it. ---------- */
@@ -131,6 +160,7 @@ body>*:not(.bz-root){display:none!important}
     for (const k of ['pushState', 'replaceState']) { const o = win.history[k].bind(win.history); win.history[k] = (...a) => { try { return o(...a); } catch (_) {} }; }
     // the viewers' own Back (top left) leaves the work the same way Home does
     win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
+    CUR.attach(win, S);
     // in-page links (#section) scroll inside the piece instead of loading the CDN file; outside links open a tab
     win.addEventListener('click', e => {
       if (e.defaultPrevented) return; const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
@@ -182,6 +212,7 @@ body>*:not(.bz-root){display:none!important}
     // the Rovner & Co viewers have their own Back (top left), which plays the same return
     const home = !!(res && res.scene && !['intro', 'warroom', 'return', 'alphabet', 'logo'].includes(res.scene));
     bHome.hidden = !home;
+    bOrbit.hidden = !(res && PAST.includes(res.scene) && !FINE);
     chrome.classList.toggle('hide', !res || res.index || res.scene === 'return');
     // these pieces keep their own captions and controls at the bottom left
     chrome.classList.toggle('top', !!res && ['arrival', 'intro', 'monument', 'warroom'].includes(res.scene));
@@ -244,7 +275,7 @@ body>*:not(.bz-root){display:none!important}
       if (res.scene === 'warroom') getHTML('arrival');
       if (res.scene === 'arrival') { getHTML('monument'); }
       if (res.scene === 'monument') getHTML((res.then && res.then.scene) || 'soon');
-      if (['brand', 'alphabet', 'logo', 'soon', 'arrival'].includes(res.scene)) { getHTML('return'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
+      if (['brand', 'alphabet', 'logo', 'soon', 'arrival', 'monument'].includes(res.scene)) { getHTML('return'); getHTML('arrival'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
     });
   }
 
@@ -306,6 +337,131 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
     idx.addEventListener('click', e => { const a = e.target.closest('a[data-route]'); if (!a) return; e.preventDefault(); go(a.getAttribute('href')); });
     root.appendChild(idx);
   }
+
+  /* ---------- back to orbit: from inside a project's work, pull back to its arrival ---------- */
+  const PAST = ['monument', 'brand', 'alphabet', 'logo', 'soon'];
+  const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const projOf = res => (res && res.route && res.route.project) || null;   // 'cryo' | 'rovner'
+  let orbiting = false;
+  async function orbit(px, py) {
+    const pr = projOf(curRes); if (!pr || orbiting) return; orbiting = true;
+    const path = pr === 'cryo' ? '/cryo' : '/rovner-co', old = cur;
+    if (old && !RM) {   // the view pulls back into the little moon under the pointer
+      const x = px ?? innerWidth / 2, y = py ?? innerHeight / 2;
+      old.style.transformOrigin = `${x}px ${y}px`; root.classList.add('pull');
+      requestAnimationFrame(() => { old.style.transform = 'scale(.04)'; old.style.opacity = '0'; });
+    }
+    const res = resolve(path); history.pushState({ bz: 1 }, '', res.path); getHTML('arrival').catch(() => {});
+    await wait(RM ? 0 : 720);
+    const p = show(res, { ms: 0 }); await p; root.classList.remove('pull'); orbiting = false;
+  }
+  bOrbit.addEventListener('click', () => orbit());
+
+  const CUR = (() => {
+    const el = root.querySelector('.bz-cur'), lab = el.querySelector('.cl'), cv = el.querySelector('.pp canvas');
+    const api = { attach() {}, home: false };
+    if (!FINE) return api;
+    document.documentElement.classList.add('bz-nocur');
+    let tx = -99, ty = -99, cx = -99, cy = -99, word = '', btn = false, home = false, frameScene = null;
+    // what is under the pointer inside a scene: a control, the work, or empty space
+    const CTL = 'a,button,input,select,textarea,label,summary,[role=button],[role=tab],[data-mag]';
+    function kind(win, t, x, y) {
+      if (!t || !t.closest) return { k: 'empty' };
+      const c = t.closest(CTL); if (c) return { k: 'ctl', el: c };
+      const hot = t.closest('[style*="cursor: pointer"]'); if (hot) return { k: 'hot' };
+      if (frameScene === 'monument') { const w = win.innerWidth, h = win.innerHeight; return (x > w * .24 && x < w * .76 && y > h * .16 && y < h * .84) ? { k: 'work' } : { k: 'empty' }; }
+      if (/^(img|video|canvas|svg|picture|iframe|path|rect|circle|text|g|polygon|line)$/i.test(t.tagName) || (t.closest && t.closest('svg'))) return { k: 'work' };
+      const d = win.document;
+      for (const n of t.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const r = d.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) if (x >= q.left - 4 && x <= q.right + 4 && y >= q.top - 4 && y <= q.bottom + 4) return { k: 'work' }; }
+      const cs = win.getComputedStyle(t);
+      if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return { k: 'work' };
+      const bg = cs.backgroundColor, body = win.getComputedStyle(d.body).backgroundColor, b = t.getBoundingClientRect();
+      if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && bg !== body && b.width * b.height < win.innerWidth * win.innerHeight * .45) return { k: 'work' };
+      return { k: 'empty' };
+    }
+    // how light the page is under the pointer: the nearest painted background up the tree
+    function lum(win, t) {
+      if (frameScene !== 'brand' && frameScene !== 'alphabet' && frameScene !== 'logo') return 0;
+      for (let n = t; n && n.nodeType === 1; n = n.parentElement) {
+        const m = win.getComputedStyle(n).backgroundColor.match(/[\d.]+/g); if (!m) continue;
+        if (m.length > 3 && +m[3] < .5) continue; return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
+      }
+      const m = win.getComputedStyle(win.document.body).backgroundColor.match(/[\d.]+/g); return m ? (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 : 0;
+    }
+    function decide(win, t, x, y) {
+      const res = curRes || {}, sc = res.scene, q = kind(win, t, x, y);
+      btn = q.k === 'ctl'; home = PAST.includes(sc) && q.k === 'empty' && !orbiting;
+      word = '';
+      if (home) word = '';
+      else if (q.k === 'ctl') word = q.el && q.el.matches('#bar a.bk') ? 'Home' : 'Open';
+      else if (q.k === 'hot') word = sc === 'warroom' ? 'Jump' : 'Open';
+      else if (sc === 'intro') word = 'Scroll';
+      else if (sc === 'warroom' || sc === 'arrival') word = '';
+      el.classList.toggle('rv', projOf(res) === 'rovner');
+      el.classList.toggle('light', lum(win, t) > .6);
+    }
+    api.attach = (win, S) => {
+      const st = win.document.createElement('style'); st.textContent = 'html,html *{cursor:none!important}';
+      (win.document.head || win.document.documentElement).appendChild(st);
+      win.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; frameScene = S.scene; tx = e.clientX; ty = e.clientY; el.classList.add('show'); decide(win, e.target, e.clientX, e.clientY); }, { passive: true });
+      win.document.addEventListener('pointerleave', () => el.classList.remove('show'));
+      // a click on empty space in a project's work goes back to its orbit (Home still goes to the war room)
+      win.addEventListener('click', e => { if (!api.home || e.button !== 0) return; const sc = curRes && curRes.scene; if (!PAST.includes(sc)) return; e.preventDefault(); e.stopPropagation(); api.home = home = false; orbit(e.clientX, e.clientY); }, true);
+    };
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; el.classList.add('show'); const c = e.target.closest && e.target.closest('button,a'); btn = !!c; home = false; word = c ? (c.matches('[data-home]') ? 'Home' : c.matches('[data-mute]') ? '' : 'Open') : ''; }, { passive: true });
+    document.addEventListener('pointerleave', () => el.classList.remove('show'));
+    let shown = '';
+    function roll(w) { if (w === shown) return; shown = w; lab.classList.add('out'); setTimeout(() => { if (shown === w) { lab.textContent = w; lab.classList.remove('out'); } }, w ? 120 : 0); }
+    // the little moon: the arrival's ice globe, lit the same way, rendered only while it shows
+    let THREE = null, R = null, sc3, cam, moon, vis = 0, loading = false;
+    async function build() {
+      loading = true;
+      try {
+        THREE = await import(BASE + 'vendor/three/three.module.min.js');
+        R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setClearColor(0, 0); R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.setSize(68, 68, false);
+        R.toneMapping = THREE.ACESFilmicToneMapping; R.outputColorSpace = THREE.SRGBColorSpace;
+        sc3 = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, .1, 20); cam.position.set(0, .35, 4.3); cam.lookAt(0, 0, 0);
+        const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-3, 2, 2.5); sc3.add(sun); sc3.add(new THREE.HemisphereLight(0x8fa4c8, 0, .12));
+        const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous');
+        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: 0, bumpScale: 1.2 });
+        tl.load(BASE + 'scenes/return/img/ice-col-2k.webp', t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
+        tl.load(BASE + 'scenes/return/img/ice-bump.webp', t => { mat.bumpMap = t; mat.needsUpdate = true; });
+        moon = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), mat); moon.rotation.z = .35; sc3.add(moon);
+        const atm = new THREE.Mesh(new THREE.SphereGeometry(1.06, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          vertexShader: 'varying vec3 n,v;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+          fragmentShader: 'varying vec3 n,v;void main(){float f=pow(1.-max(dot(n,v),0.),3.);gl_FragColor=vec4(vec3(.55,.75,1.)*f*1.4,f);}' }));
+        sc3.add(atm);
+      } catch (e) { console.warn('cursor moon', e); R = null; }
+    }
+    function moonFrame(on, t) {
+      vis += ((on ? 1 : 0) - vis) * .2; if (vis < .01) return;
+      if (!R) { if (!loading) build(); return; }
+      moon.rotation.y = RM ? .8 : t * .12; R.render(sc3, cam);
+    }
+    // "Back to orbit", one word at a time through a window as wide as the longest word (static words for reduced motion)
+    const box = el.querySelector('.mq'), strip = box.querySelector('s'), WORDS = ['Back', 'to', 'orbit'], SPEED = 1.25;
+    let ctr = [], win = 0, t0 = 0, was = false;
+    if (RM) { box.classList.add('still'); strip.innerHTML = '<b>Back to orbit</b>'; }
+    else strip.innerHTML = [...WORDS, WORDS[0]].map(w => `<b>${w}</b>`).join('');
+    const els = [...strip.children];
+    function lay() {
+      if (RM) return;
+      const ws = els.map(e => e.offsetWidth), pad = parseFloat(getComputedStyle(box).fontSize) * .7; win = Math.max(...ws) + pad * 2;
+      let x = 0; ctr = ws.map((w, i) => { els[i].style.left = x + 'px'; const c = x + w / 2; x += w + win; return c; });
+      box.style.width = win + 'px';
+      box.style.webkitMaskImage = box.style.maskImage = `linear-gradient(90deg,transparent 0,#000 ${pad}px,#000 calc(100% - ${pad}px),transparent 100%)`;
+    }
+    const mqFrame = (on, now) => { if (RM) return; if (on && !was) { if (!win) lay(); t0 = now; } was = on; if (!on || !win) return; const loop = ctr[3] - ctr[0], c = ctr[0] + ((now - t0) / 1000 * SPEED * win) % loop; strip.style.transform = `translate3d(${(win / 2 - c).toFixed(2)}px,0,0)`; };
+    document.fonts && document.fonts.ready.then(() => { win = 0; });
+    (function loop() {
+      cx += (tx - cx) * .35; cy += (ty - cy) * .35; el.style.transform = `translate3d(${cx.toFixed(1)}px,${cy.toFixed(1)}px,0)`;
+      const on = home && el.classList.contains('show'); api.home = on;
+      el.classList.toggle('home', on); el.classList.toggle('btn', btn && !on); roll(on ? '' : word);
+      const now = performance.now(); moonFrame(on, now / 1000); mqFrame(on, now);
+      requestAnimationFrame(loop);
+    })();
+    return api;
+  })();
 
   /* ---------- start ---------- */
   const start = () => { const res = resolve(location.pathname); if (!res) { st.remove(); return; } mount(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };

@@ -398,7 +398,8 @@ canvas.sky{background:var(--void)}
   /* ----- start: the shell has slid us up under the crawl (or opened us straight) ----- */
   async function arrive(opts = {}) {
     if (arrived) return; arrived = true; T0 = performance.now(); film.classList.remove('pre');
-    await SND.init(); SND.loop('idle', 0.5, 2.2);
+    const sr = SND.init(); await Promise.race([sr || Promise.resolve(), wait(1200)]); SND.loop('idle', 0.5, 2.2);
+    sr && sr.then(() => { if (shot === 'ext') SND.loop('idle', 0.5, 1); else { SND.loop('cabin', 0.5, 0.6); SND.loop('idle', 0.16, 0.6); } });
     setTimeout(() => { if (shot === 'ext') SND.squelch(0.8); }, RM ? 300 : 1900);
     await wait(RM ? 1800 : (opts.hold || 5200)); if (shot === 'ext') goInside();
   }

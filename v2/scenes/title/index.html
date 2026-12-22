@@ -282,6 +282,7 @@ $('begin').focus();
 (() => { const B = window.BORING; if (!B || !window.__intro) return;
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches; let gone = false;
   const go = () => { if (gone) return; gone = true; B.next(); };
+  { const st = document.createElement('style'); st.textContent = '#fleet{display:none!important}'; document.head.appendChild(st); }   // the old ending (not used here) sat invisibly over Skip
   if (rm) document.getElementById('enter').addEventListener('click', e => { e.stopImmediatePropagation(); go(); }, true);
   else { const st = document.createElement('style'); st.textContent = '#end{display:none!important}'; document.head.appendChild(st);
     const iv = setInterval(() => { const s = __intro.state(); if (document.getElementById('start')) return; if (s.t >= s.endAt) { clearInterval(iv); go(); } }, 100); }

@@ -227,7 +227,7 @@ Phos.prototype.text = function (str, x, y, h, i = 1, align = 'left', reveal = 1)
   const { out, io, seg, clamp } = window.ease;
   const reduce = Phos.reduce;
 
-  const img = src => { const i = new Image(); i.src = src; return i; };
+  const img = src => { const i = new Image(); let n = 0; i.onerror = () => { if (n++ < 4) setTimeout(() => { i.src = src + '?r=' + n; }, 700 * n); }; i.src = src; return i; };   // a busy CDN gets asked again
   const PLANETS = { home: img('img/planet-home.webp'), cryo: img('img/planet-cryo.webp'), rovner: img('img/planet-rovner.webp') };
 
   // Systems. Two layouts: a landscape sheet and a portrait sheet for phones.

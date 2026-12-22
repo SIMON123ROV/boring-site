@@ -31,10 +31,7 @@ function labelTex() {
   const paint = () => {
     x.fillStyle = '#0c0c0d'; x.fillRect(0, 0, 512, 680);
     if (logoImg.complete && logoImg.naturalWidth) { const [lc, lx] = (() => { const k = document.createElement('canvas'); k.width = 300; k.height = 113; return [k, k.getContext('2d')]; })(); lx.drawImage(logoImg, 0, 0, 300, 113); lx.globalCompositeOperation = 'source-in'; lx.fillStyle = '#fff'; lx.fillRect(0, 0, 300, 113); x.drawImage(lc, 106, 52); }
-    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `700 62px ${HELV}`; x.fillText('CREATINE', 40, 260); x.fillText('SHOT', 40, 322);
-    x.fillStyle = '#FFDD00'; x.fillRect(110, 372, 292, 56); x.fillStyle = '#0c0c0d'; x.textAlign = 'center'; x.font = `700 36px ${HELV}`; x.fillText('CITRUS', 256, 412);
-    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `700 62px ${HELV}`; x.fillText('5G OF', 40, 520); x.fillText('CREATINE', 40, 582);
-    x.font = `700 26px ${HELV}`; x.textAlign = 'right'; x.fillText('2 FL OZ (60ML)', 476, 650);
+    // plain unit: the mark on black, nothing else (the real label is not shown)
     t.needsUpdate = true;
   };
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;

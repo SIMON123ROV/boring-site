@@ -27,7 +27,7 @@
   function resolve(path) {
     const p = (path || '/').replace(/\/+$/, '') || '/';
     if (p === '/') return { path: '/', scene: 'intro', title: 'Boring' };
-    if (p === '/index') return { path: p, scene: null, index: true, title: 'Index — Boring' };
+    if (p === '/site-index' || p === '/index') return { path: '/site-index', scene: null, index: true, title: 'Index — Boring' };
     const [, a, b] = p.split('/'), pr = PROJ[a];
     if (!pr) return null;   // not a page of this site (the old About, Contact and episode pages keep their own behaviour)
     if (!b) return { path: p, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
@@ -79,7 +79,7 @@ body>*:not(.bz-root){display:none!important}
 .bz-index small{color:#8a8880;font-size:13px}
 .bz-index .tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border:1px solid #57524a;margin-left:6px;color:#d9d3c6}
 .bz-index .tag.real{border-color:#ff4a1e;color:#ff8a5c}
-@media(max-width:600px){.bz-index li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(max-width:600px){.bz-index li{grid-template-columns:minmax(0,1fr);gap:2px}.bz-btn{min-height:40px;min-width:40px;padding:0 11px;justify-content:center}.bz-btn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.bz-frame{transition:none}.bz-load i::after{animation:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   if (!document.querySelector('link[href*="IBM+Plex+Mono"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=IBM+Plex+Mono:wght@500&display=swap'; document.head.appendChild(l); }
@@ -87,7 +87,7 @@ body>*:not(.bz-root){display:none!important}
   const root = document.createElement('div'); root.className = 'bz-root';
   root.innerHTML = `<div class="bz-veil"></div><div class="bz-load"><i></i><span>Loading</span></div>
 <div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
-<div class="bz-chrome hide"><button class="bz-btn" type="button" data-home hidden>\u2190 Home</button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
+<div class="bz-chrome hide"><button class="bz-btn" type="button" data-home aria-label="Home" hidden>\u2190<span class="lbl">Home</span></button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
   const mount = () => { if (!root.isConnected) document.body.appendChild(root); };
   const veil = root.querySelector('.bz-veil'), loader = root.querySelector('.bz-load'), chrome = root.querySelector('.bz-chrome');
   const bHome = chrome.querySelector('[data-home]'), bMute = chrome.querySelector('[data-mute]'), ret = root.querySelector('.bz-ret'), dot = root.querySelector('.bz-dot');
@@ -98,7 +98,7 @@ body>*:not(.bz-root){display:none!important}
   const ctxs = new Set(), muteFns = new Set();
   function setMuted(m) {
     muted = m; try { localStorage.setItem('boring-muted', m ? '1' : '0'); } catch (_) {}
-    bMute.setAttribute('aria-pressed', String(m)); bMute.querySelector('.lbl').textContent = m ? 'Sound off' : 'Sound on';
+    bMute.setAttribute('aria-pressed', String(m)); bMute.querySelector('.lbl').textContent = m ? 'Sound off' : 'Sound on'; bMute.setAttribute('aria-label', m ? 'Sound off' : 'Sound on');
     for (const c of ctxs) { try { m ? c.suspend() : c._resume(); } catch (_) {} }
     for (const f of muteFns) { try { f(m); } catch (_) {} }
   }
@@ -179,7 +179,8 @@ body>*:not(.bz-root){display:none!important}
     await wait(ms + 50); if (old && old !== cur) closeFrame(old);
   }
   function setChrome(res) {
-    const home = !!(res && res.scene && !['intro', 'warroom', 'return'].includes(res.scene));
+    // the Rovner & Co viewers have their own Back (top left), which plays the same return
+    const home = !!(res && res.scene && !['intro', 'warroom', 'return', 'alphabet', 'logo'].includes(res.scene));
     bHome.hidden = !home;
     chrome.classList.toggle('hide', !res || res.index || res.scene === 'return');
     // these pieces keep their own captions and controls at the bottom left
@@ -256,7 +257,7 @@ body>*:not(.bz-root){display:none!important}
     const r = (path, what, tags, note) => `<li><a href="${path}" data-route>${path}</a><span>${what} ${tags.map(t => `<span class="tag${t === 'real' ? ' real' : ''}">${t}</span>`).join('')}${note ? `<br><small>${note}</small>` : ''}</span></li>`;
     const x = (id, what, note) => `<li><a href="${A(id)}" target="_blank" rel="noopener">${what}</a><span><small>${note}</small></span></li>`;
     idx = document.createElement('div'); idx.className = 'bz-index';
-    idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
+    idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site (this page is /site-index: Webflow reserves the slug index) and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
 <h2>Routes</h2><ul>
 ${r('/', 'Opening: canyon launch, climb to orbit, lightspeed, then the war room', ['real', 'scroll'], 'The canyon launch is a preview-quality stand-in (the canyon is parked). The climb is the final render. The lightspeed streak is new and simple.')}
 ${r('/cryo', 'CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Returning — Boring</title>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+.player{position:fixed;inset:0}.screen{position:absolute;inset:0}.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px)}
+.pctl,.chips,.now{display:none}</style>
+</head><body>
+<div class="player" data-j="war" data-poster="1.8">
+  <div class="screen"><canvas aria-label="Returning to the war room"></canvas><div class="scan"></div></div>
+  <div class="pctl"><button type="button" data-play>Play</button><button type="button" data-replay>Replay</button><input type="range" min="0" step="0.01"><output></output><button type="button" data-phone aria-pressed="false">Phone</button></div>
+  <div class="chips"></div><p class="now"></p>
+</div>
+<script type="module">
+import { boot } from './journey.js';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+boot().then(() => {
+  const p = window.__players[0]; p.t = RM ? 4.55 : 1.8; p.draw(true);
+  window.BORING && BORING.ready();
+  const go = () => { p.play(); const end = RM ? 4.6 : 4.62, chk = () => { if (p.t >= end) { window.BORING && BORING.next(); return; } requestAnimationFrame(chk); }; chk(); };
+  setTimeout(go, RM ? 300 : 60);
+}).catch(e => { console.error(e); window.BORING && BORING.next(); });
+</script>
+</body></html>

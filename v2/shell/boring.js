@@ -8,6 +8,10 @@
   if (window.__BORING_SHELL) return; window.__BORING_SHELL = 1;
   const me = document.currentScript;
   const BASE = ((me && me.dataset.base) || window.BORING_BASE || '').replace(/\/?$/, '/');
+  // jsDelivr serves a GitHub commit only while the whole tree stays under 50 MB, so the scenes ship in two pinned
+  // bundles: the arrival (its ship models are big) in one, everything else in the other
+  const BASE_B = ((me && me.dataset.baseB) || BASE).replace(/\/?$/, '/');
+  const baseOf = s => (s === 'arrival' ? BASE_B : BASE);
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -103,9 +107,10 @@ body>*:not(.bz-root){display:none!important}
 
   /* ---------- scenes in frames ---------- */
   const html = {};
-  const getHTML = s => (html[s] ||= fetch(BASE + 'scenes/' + s + '/index.html').then(r => { if (!r.ok) throw new Error(s + ' ' + r.status); return r.text(); }));
+  const fetchRetry = async (u, n = 4) => { for (let i = 0; ; i++) { const r = await fetch(u); if (r.ok || i >= n || (r.status !== 429 && r.status < 500)) return r; await wait(600 * (i + 1)); } };
+  const getHTML = s => (html[s] ||= fetchRetry(baseOf(s) + 'scenes/' + s + '/index.html').then(r => { if (!r.ok) { delete html[s]; throw new Error(s + ' ' + r.status); } return r.text(); }));
   function prep(src, scene) {
-    const base = BASE + 'scenes/' + scene + '/';
+    const base = baseOf(scene) + 'scenes/' + scene + '/';
     src = src.replace(/<(img|video)\b(?![^>]*\bcrossorigin)/gi, '<$1 crossorigin="anonymous"');
     const inj = `<base href="${base}"><script>parent.BORING_INSTALL&&parent.BORING_INSTALL(window)<\/script>`;
     return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, m => m + inj) : inj + src;
@@ -185,7 +190,8 @@ body>*:not(.bz-root){display:none!important}
     const id = ++navId; curRes = res; document.title = res.title || 'Boring';
     if (res.index) { renderIndex(); setChrome(res); return; }
     removeIndex(); setChrome(res);
-    const f = await openScene(res.scene, res.route, id); if (!f) return;
+    let f; try { f = await openScene(res.scene, res.route, id); } catch (e) { console.warn(e); if (id === navId) { loader.querySelector('span').textContent = 'Signal lost \u00b7 tap to retry'; loader.classList.add('on'); loader.style.pointerEvents = 'auto'; loader.onclick = () => { loader.onclick = null; loader.style.pointerEvents = ''; loader.querySelector('span').textContent = 'Loading'; show(res, how); }; } return; }
+    if (!f) return;
     f._res = res; await swap(f, how);
     prefetch(res);
   }

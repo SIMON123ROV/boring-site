@@ -24,9 +24,11 @@
   const VIEWERS = { 'cryo/brand': 'brand', 'rovner-co/alphabet': 'alphabet', 'rovner-co/logo': 'logo' };
   const TITLES = { LOGO: 'Logo', '3D': '3D', WEB: 'Website design', BRAND: 'Brand system', WEBSITE: 'Website', 'DESIGN SYSTEM': 'Design system', ILLUSTRATION: 'Illustration', ALPHABET: 'Alphabet' };
   const slugOf = k => String(k).toLowerCase().replace(/\s+/g, '-');
+  const OLD = { opening: 'intro', warroom: 'warroom' };
   function resolve(path) {
-    const p = (path || '/').replace(/\/+$/, '') || '/';
-    if (p === '/') return { path: '/', scene: 'intro', title: 'Boring' };
+    const [pp, qs] = String(path || '/').split('?');
+    const p = pp.replace(/\/+$/, '') || '/';
+    if (p === '/') { const o = OLD[new URLSearchParams(qs || '').get('old')]; return o ? { path: '/', url: '/?old=' + new URLSearchParams(qs).get('old'), scene: o, old: true, title: 'Boring' } : { path: '/', scene: 'title', title: 'Boring' }; }
     if (p === '/site-index' || p === '/index') return { path: '/site-index', scene: null, index: true, title: 'Index — Boring' };
     const [, a, b] = p.split('/'), pr = PROJ[a];
     if (!pr) return null;   // not a page of this site (the old About, Contact and episode pages keep their own behaviour)
@@ -176,23 +178,25 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       route: S.route || {}, slug: slugOf,
       get muted() { return muted; }, onMute(fn) { muteFns.add(fn); S.muteFns.add(fn); },
       go: p => go(p), next: () => next(S), home: () => home(), ready: () => S.ready(),
+      word: w => CUR.say(w), cut: () => { const h = S.held; S.held = null; if (h) closeFrame(h); }, mute: m => setMuted(!!m),
       dive: k => go(((S.route && S.route.base) || '') + '/' + slugOf(k), { from: 'dive' })
     };
   };
   let cur = null, navId = 0, curRes = null;
   function closeFrame(f) {
     if (!f) return; const S = f._bz;
+    if (S && S.held) { const h = S.held; S.held = null; closeFrame(h); }
     if (S) { for (const c of S.ctxs) { ctxs.delete(c); try { c.close(); } catch (_) {} } for (const fn of S.muteFns) muteFns.delete(fn); }
     f.remove();
   }
-  async function openScene(scene, route, id) {
+  async function openScene(scene, route, id, quiet) {
     const src = await getHTML(scene); if (id !== navId) return null;
     const f = document.createElement('iframe'); f.className = 'bz-frame'; f.title = scene; f.setAttribute('allow', 'autoplay; fullscreen');
     let ok; const ready = new Promise(r => (ok = r));
     f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), ready: () => ok() };
     f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
     f.srcdoc = prep(src, scene); root.prepend(f);
-    const slow = setTimeout(() => loader.classList.add('on'), 450);
+    const slow = quiet ? 0 : setTimeout(() => loader.classList.add('on'), 450);
     await Promise.race([ready, wait(20000)]); clearTimeout(slow); loader.classList.remove('on');
     if (id !== navId) { closeFrame(f); return null; }
     return f;
@@ -211,15 +215,18 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   function setChrome(res) {
     // the Rovner & Co viewers have their own Back (top left), which plays the same return
     const home = !!(res && res.scene && !['intro', 'warroom', 'return', 'alphabet', 'logo'].includes(res.scene));
+    const film = !!res && (res.scene === 'title' || res.scene === 'seat');   // no web controls here: the seat has its own instruments
     bHome.hidden = !home;
     bOrbit.hidden = !(res && PAST.includes(res.scene) && !FINE);
-    chrome.classList.toggle('hide', !res || res.index || res.scene === 'return');
+    chrome.classList.toggle('hide', !res || res.index || res.scene === 'return' || film);
     // these pieces keep their own captions and controls at the bottom left
     chrome.classList.toggle('top', !!res && ['arrival', 'intro', 'monument', 'warroom'].includes(res.scene));
     chrome.classList.toggle('right', !!res && res.scene === 'brand');
   }
+  let preSeat = null;
+  const dropPre = () => { const p = preSeat; preSeat = null; if (p) p.p.then(f => f && f !== cur && closeFrame(f)); };
   async function show(res, how = {}) {
-    const id = ++navId; curRes = res; document.title = res.title || 'Boring';
+    dropPre(); const id = ++navId; curRes = res; document.title = res.title || 'Boring';
     if (res.index) { renderIndex(); setChrome(res); return; }
     removeIndex(); setChrome(res);
     let f; try { f = await openScene(res.scene, res.route, id); } catch (e) { console.warn(e); if (id === navId) { loader.querySelector('span').textContent = 'Signal lost \u00b7 tap to retry'; loader.classList.add('on'); loader.style.pointerEvents = 'auto'; loader.onclick = () => { loader.onclick = null; loader.style.pointerEvents = ''; loader.querySelector('span').textContent = 'Loading'; show(res, how); }; } return; }
@@ -230,13 +237,36 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   function next(S) {
     const res = curRes; if (!res) return;
     if (S && S.scene !== (cur && cur._bz.scene)) return;
+    if (res.scene === 'title') return tilt(res);
     if (res.scene === 'intro') return show({ ...res, scene: 'warroom' }, { veil: 'white', veilFrom: 0.95, veilMs: 1100, ms: 0 });
     if (res.scene === 'return') return show({ path: '/', scene: 'warroom', title: 'Boring' }, { ms: 500 });
     if (res.then) return show({ ...res, scene: res.then.scene, route: res.then.route, then: null }, { ms: 900 });
   }
+  async function tilt(res) {
+    const pre = preSeat; preSeat = null; let f = null;
+    if (pre && pre.id === navId) f = await pre.p;     // opened quietly while the film played
+    if (pre && pre.id !== navId) return;
+    const id = ++navId, old = cur; curRes = { ...res, scene: 'seat' }; setChrome(curRes);
+    if (!f) { try { f = await openScene('seat', {}, id); } catch (e) { console.warn(e); return show({ ...res, scene: 'seat' }); } }
+    if (!f) return;
+    f._res = curRes; cur = f; f.style.transition = 'none'; f.classList.add('on'); f.style.zIndex = 1;
+    const T = RM ? 0 : 3400, ease = 'cubic-bezier(.45,0,.2,1)';
+    if (old && T) {
+      f.style.transform = 'translateY(100%)'; old.style.zIndex = 0; void f.offsetWidth;
+      f.style.transition = old.style.transition = `transform ${T}ms ${ease}`; f.style.transform = 'translateY(0)'; old.style.transform = 'translateY(-100%)';
+      try { old.contentWindow.document.body.style.pointerEvents = 'none'; } catch (_) {}
+    }
+    try { f.contentWindow.focus(); } catch (_) {}
+    await wait(T + 30);
+    if (old) { if (T && old.isConnected) { old.style.visibility = 'hidden'; f._bz.held = old; } else closeFrame(old); }
+    f.style.transition = ''; f.style.transform = '';
+    try { f.contentWindow.postMessage({ bz: 'arrived' }, '*'); } catch (_) {}
+    prefetch(curRes);
+  }
   function go(path, opt = {}) {
     const res = resolve(path); if (!res) { location.href = path; return; }
-    if (location.pathname.replace(/\/+$/, '') !== res.path.replace(/\/+$/, '') || opt.replace) history[opt.replace ? 'replaceState' : 'pushState']({ bz: 1 }, '', res.path);
+    const url = res.url || res.path;
+    if ((location.pathname.replace(/\/+$/, '') || '/') + (res.url ? location.search : '') !== url.replace(/\/+$/, '') || opt.replace || (!res.url && location.search && res.path === '/')) history[opt.replace ? 'replaceState' : 'pushState']({ bz: 1 }, '', url);
     const how = opt.from === 'dive' ? { ms: 350 } : res.scene === 'arrival' ? { veil: 'black', veilMs: 500, ms: 0 } : {};
     return show(res, how);
   }
@@ -263,7 +293,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   bHome.addEventListener('click', () => home());
   addEventListener('keydown', e => { if (e.key === 'Escape' && !bHome.hidden && curRes && curRes.scene !== 'monument') home(); });
   addEventListener('message', e => { if (e.data === 'boring:home') home(); });
-  addEventListener('popstate', () => { const r = resolve(location.pathname); if (r) show(r, { ms: 400 }); else location.reload(); });
+  addEventListener('popstate', () => { const r = resolve(location.pathname + location.search); if (r) show(r, { ms: 400 }); else location.reload(); });
 
   // warm the cache for where a visitor is likely to go next
   const warmed = new Set();
@@ -271,6 +301,9 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   function prefetch(res) {
     const later = fn => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(fn);
     later(() => {
+      if (res.scene === 'title' && curRes === res && !preSeat) { const id = navId; preSeat = { id, p: openScene('seat', {}, id, true).catch(() => null) }; }
+      if (res.scene === 'title') { getHTML('seat').catch(() => {}); for (const u of ['img/pov.webp', 'img/est.webp', 'img/quarry.webp', 'img/boat.webp', 'chart.js', 'hershey.js']) warm(BASE + 'scenes/seat/' + u); }
+      if (res.scene === 'seat') getHTML('arrival');
       if (res.scene === 'intro') { getHTML('warroom'); warm(BASE + 'scenes/warroom/w.js'); }
       if (res.scene === 'warroom') getHTML('arrival');
       if (res.scene === 'arrival') { getHTML('monument'); }
@@ -290,8 +323,10 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     idx = document.createElement('div'); idx.className = 'bz-index';
     idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site (this page is /site-index: Webflow reserves the slug index) and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
 <h2>Routes</h2><ul>
-${r('/', 'Opening: canyon launch, climb to orbit, lightspeed, then the war room', ['real', 'scroll'], 'The canyon launch is a preview-quality stand-in (the canyon is parked). The climb is the final render. The lightspeed streak is new and simple.')}
-${r('/cryo', 'CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}
+${r('/', 'The title film (logo, blue line, crawl, music through Spotify), the tilt down to Brass Two over Quarry, the cut inside, then the navigator\u2019s seat with the star chart', ['real'], 'The current main path. Clicking a world lays in a course and hands off to that world\u2019s old arrival below.')}
+${r('/?old=opening', 'OLD opening: canyon launch, climb to orbit, lightspeed, then the old war room', ['old', 'scroll'], 'Kept for reference. Replaced by the title film and the navigator\u2019s seat.')}
+${r('/?old=warroom', 'OLD war room: the star chart on the war-room screen', ['old'], 'Kept for reference. Replaced by the navigator\u2019s seat.')}
+${r('/cryo', 'OLD (still in use) CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}
 ${r('/cryo/logo', 'CRYO logo: the approach beacon monument, then the viewer', ['monument real', 'viewer coming'], '')}
 ${r('/cryo/3d', 'CRYO 3D: the shield generator monument, then the viewer', ['monument real', 'viewer coming'], '')}
 ${r('/cryo/web', 'CRYO web: the relay bunker monument, then the viewer', ['monument real', 'viewer coming'], '')}
@@ -303,7 +338,7 @@ ${r('/rovner-co/website', 'Rovner & Co website', ['viewer coming'], '')}
 ${r('/rovner-co/design-system', 'Rovner & Co design system', ['viewer coming'], '')}
 ${r('/rovner-co/illustration', 'Rovner & Co illustration', ['viewer coming'], '')}
 </ul>
-<p style="margin-top:14px">Home (bottom left in every viewer, or Esc) plays the war-room return: the viewer switches off, the real AI-built war-room set, the screen redraws, push in, back to the war room.</p>
+<p style="margin-top:14px">Everything from the arrivals onward is the earlier build and has not been brought up to the bible yet. Home (bottom left in every viewer, or Esc) plays the old war-room return and lands in the old war room: the viewer switches off, the real AI-built war-room set, the screen redraws, push in, back to the war room.</p>
 <h2>Parked and stand-ins</h2><ul>
 <li><span>Canyon launch</span><span><small>Parked; the opening uses its preview render as a stand-in.</small></span></li>
 <li><span>CRYO brand monument composite</span><span><small>Rejected; the depot plays without it until a new composite is made.</small></span></li>
@@ -328,8 +363,6 @@ ${x('CoUQ3GQfnfEr5BwfUa4SyN', 'First screen storyboard', '')}
 ${x('2xP25NSLhqn13gkr9aNqF7', 'Racing boat, final finish', '')}
 ${x('FXUTUzrgsihZ4qBroEcsyH', 'Courier and blockade runner', '')}
 ${x('KPh6kRgNvyJ8VVeNe7BxGh', 'The strike ship', '')}
-${x('7y6Pwsxg8PByEMRDzD5Rpb', 'The jet-stick, simplified', '')}
-${x('CX8986ryTjK4nrdScnwXNW', 'The tripod jet-stick', '')}
 ${x('E8DrTvtMaqBKzjqMnAttrc', 'The blockade gate', '')}
 ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier brand pre-vis')}
 </ul>
@@ -359,7 +392,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
 
   const CUR = (() => {
     const el = root.querySelector('.bz-cur'), lab = el.querySelector('.cl'), cv = el.querySelector('.pp canvas');
-    const api = { attach() {}, home: false };
+    const api = { attach() {}, say() {}, home: false };
     if (!FINE) return api;
     document.documentElement.classList.add('bz-nocur');
     let tx = -99, ty = -99, cx = -99, cy = -99, word = '', btn = false, home = false, frameScene = null;
@@ -369,6 +402,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       if (!t || !t.closest) return { k: 'empty' };
       const c = t.closest(CTL); if (c) return { k: 'ctl', el: c };
       const hot = t.closest('[style*="cursor: pointer"]'); if (hot) return { k: 'hot' };
+      if (frameScene === 'seat') { const d = t.closest('[data-hot]'); return { k: d && d.dataset.hot && d.dataset.hot !== 'home' ? 'hot' : 'empty' }; }
       if (frameScene === 'monument') { const w = win.innerWidth, h = win.innerHeight; return (x > w * .24 && x < w * .76 && y > h * .16 && y < h * .84) ? { k: 'work' } : { k: 'empty' }; }
       if (/^(img|video|canvas|svg|picture|iframe|path|rect|circle|text|g|polygon|line)$/i.test(t.tagName) || (t.closest && t.closest('svg'))) return { k: 'work' };
       const d = win.document;
@@ -393,13 +427,14 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       btn = q.k === 'ctl'; home = PAST.includes(sc) && q.k === 'empty' && !orbiting;
       word = '';
       if (home) word = '';
-      else if (q.k === 'ctl') word = q.el && q.el.matches('#bar a.bk') ? 'Home' : 'Open';
-      else if (q.k === 'hot') word = sc === 'warroom' ? 'Jump' : 'Open';
+      else if (q.k === 'ctl') word = q.el && q.el.matches('#bar a.bk') ? 'Home' : (q.el && q.el.dataset.bzWord) || (sc === 'seat' && q.el.tagName !== 'A' ? '' : 'Open');
+      else if (q.k === 'hot') word = sc === 'warroom' ? 'Jump' : sc === 'seat' ? 'Plot' : 'Open';
       else if (sc === 'intro') word = 'Scroll';
       else if (sc === 'warroom' || sc === 'arrival') word = '';
       el.classList.toggle('rv', projOf(res) === 'rovner');
       el.classList.toggle('light', lum(win, t) > .6);
     }
+    api.say = w => { word = w || ''; };
     api.attach = (win, S) => {
       const st = win.document.createElement('style'); st.textContent = 'html,html *{cursor:none!important}';
       (win.document.head || win.document.documentElement).appendChild(st);
@@ -464,7 +499,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
   })();
 
   /* ---------- start ---------- */
-  const start = () => { const res = resolve(location.pathname); if (!res) { st.remove(); return; } mount(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
+  const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
   if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

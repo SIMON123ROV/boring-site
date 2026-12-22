@@ -166,7 +166,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       pause() { safe(c => c.pause()); },
       // the title film asks for the top of its track: the album from the start
       top() { if (!want || muted) return; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
-      set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); },
+      set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); clearTimeout(api._t); api._t = setTimeout(() => { if (!started) return; if (want && !muted && !playing) api.play(); else if (!want && playing) api.pause(); }, 1200); },   // quick turns of the selector can outrun the player: check once it has settled
       place(scene) { box.classList.toggle('quiet', scene === 'seat'); box.classList.toggle('else', scene !== 'seat' && scene !== 'title'); },
       // what the title film gets instead of its own controller: the same calls, but Skip no longer stops the music
       proxy(S) { return { play: () => api.top(), seek: () => {}, pause: () => {}, resume: () => api.play(), togglePlay: () => {}, destroy: () => {}, loadUri: () => {},

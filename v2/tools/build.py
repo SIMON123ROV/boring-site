@@ -40,7 +40,7 @@ def vendorize(s):
 
 def fresh(name):
     d = os.path.join(SC, name)
-    keep = {'intro', 'soon'}
+    keep = {'intro', 'soon', 'title', 'seat'}
     if name not in keep and os.path.isdir(d): shutil.rmtree(d)
     os.makedirs(d, exist_ok=True)
     return d

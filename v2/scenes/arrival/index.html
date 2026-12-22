@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrival — Boring</title>
+<script>window.__SHIPS_GLB = {"boat":"./ships/boat.js","courier":"./ships/courier.js","clipper":"./ships/clipper.js","runner":"./ships/runner.js","gate":"./ships/gate.js"};</script>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=IBM+Plex+Mono:wght@500&family=Stardos+Stencil:wght@700&family=Allerta+Stencil&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--ink:#ecebe6;--dim:#a19f97;--line:#26252a;--ph:#ff4a1e;--ph2:#ff8a5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>
+.mock{padding:40px 0 8px}
+.bar{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.bar .k{font-size:15px;color:var(--ph2);font-weight:700}
+.bar h2{font-size:clamp(26px,3.4vw,36px)}
+.stage{position:relative;height:100svh;min-height:540px;max-height:1100px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;contain:layout paint}
+.stage:fullscreen{max-height:none;height:100%}
+.stage.pfs{position:fixed;inset:0;z-index:50;height:100%;max-height:none;min-height:0}
+.stage canvas{position:absolute;inset:0;display:block}
+.ctl{position:absolute;top:12px;right:12px;z-index:30;display:flex;gap:8px}
+.ctl button{min-height:44px;padding:0 16px;background:rgba(10,10,11,.62);border:1px solid rgba(255,255,255,.22);border-radius:3px;cursor:pointer;font-size:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ctl button:hover{border-color:rgba(255,255,255,.5)}
+button:focus-visible{outline:2px solid var(--ph2);outline-offset:2px}
+.scan{position:absolute;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+.vig{position:absolute;inset:0;pointer-events:none;z-index:19;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:25;font-size:13px;color:rgba(255,255,255,.7);background:rgba(0,0,0,.45);padding:6px 12px;border-radius:3px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.judge{max-width:1240px;margin:0 auto;padding:22px 20px 34px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;border-bottom:1px solid var(--line)}
+.judge h3{font-size:17px;color:var(--ph2)}
+.judge ul{margin:0;padding-left:18px;color:var(--dim)}
+.judge li{margin-bottom:6px}
+.judge li b{color:var(--ink);font-weight:500}
+@media(max-width:700px){.judge{grid-template-columns:minmax(0,1fr);gap:8px}}
+/* grey placeholder plates, used by all three */
+.ph{position:relative;background:linear-gradient(160deg,#8d8c87,#6a6965);color:#1d1d1c;display:flex;align-items:flex-end;padding:10px 12px;font:500 12px/1.3 Archivo,Arial,sans-serif;overflow:hidden}
+.ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 2px,transparent 2px 14px)}
+.ph span{position:relative}
+</style><style>
+.lede2{color:var(--dim);max-width:76ch;margin:-4px auto 16px;font-size:16px}
+.astage .layer{position:absolute;left:0;top:0;transform-origin:0 0}
+.astage .world{width:1600px;height:900px;filter:brightness(.6) contrast(1.18) saturate(.75);z-index:1;will-change:transform}
+.astage .world img,.astage .surf img{width:100%;height:100%;display:block}
+.astage .gw{inset:0;width:100%;height:100%;z-index:1}
+.astage .surf{width:1600px;height:900px;opacity:0;filter:brightness(.62) contrast(1.15) saturate(.75);z-index:1}
+.astage canvas.fxc{z-index:2;pointer-events:none}
+.astage canvas.clouds{inset:-12%;width:124%;height:124%;pointer-events:none;opacity:.32;z-index:3;will-change:transform}
+.astage .haze{position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(to bottom,rgba(150,170,190,.18),transparent 30%),radial-gradient(80% 60% at 50% 60%,transparent 40%,rgba(2,4,8,.5))}
+.astage canvas.fgc{z-index:5;pointer-events:none}
+.astage .flash{position:absolute;inset:0;background:#e9f1ff;opacity:0;pointer-events:none;z-index:18}
+.astage .black{position:absolute;inset:0;background:#000;pointer-events:none;z-index:17}
+.asite{position:absolute;inset:0;z-index:21;display:flex;flex-direction:column;justify-content:flex-end;padding:0 clamp(16px,4vw,48px) clamp(70px,10vh,110px);pointer-events:none;opacity:0;transition:opacity .5s}
+.asite.on{opacity:1;pointer-events:auto}
+.asite .row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;max-width:1000px}
+.asite .ph{aspect-ratio:4/3;border:1.5px solid var(--ph);box-shadow:0 0 16px rgba(255,74,30,.3)}
+.asite .ph:first-child{grid-row:span 2;aspect-ratio:auto}
+.asite .back{align-self:flex-start;margin-top:14px;min-height:44px;padding:0 18px;background:rgba(0,0,0,.6);border:1.5px solid var(--ph);color:var(--ph2);cursor:pointer;border-radius:2px}
+@media(max-width:640px){.asite .row{grid-template-columns:1fr 1fr}.asite .ph:first-child{grid-column:span 2;grid-row:auto;aspect-ratio:16/10}}
+.astage .hint{bottom:auto;top:18px;left:18px;transform:none}
+.nogl-note{display:none;position:absolute;left:18px;top:56px;z-index:25;font-size:12px;color:#ffd2bd;background:rgba(40,10,4,.7);padding:5px 10px;border-radius:3px;max-width:calc(100% - 36px)}
+.astage.nogl .nogl-note{display:block}
+.ctl button[aria-pressed]{color:#ffd2bd}
+@media(max-width:600px){.ctl{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 24px)}.astage .hint{top:70px}}
+</style><style>
+/* the hover caption */
+.scap{position:absolute;left:12px;bottom:12px;z-index:20;max-width:min(520px,calc(100% - 24px));font-size:14px;line-height:1.4;color:#fff;background:rgba(10,10,11,.55);padding:8px 12px;border-radius:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+.scap .t{display:none}@media(hover:none){.scap .m{display:none}.scap .t{display:inline}}
+.stage:has(.asite.on) .scap{display:none}
+</style>
+<style>.stage{height:100vh!important;height:100svh!important;max-height:none!important;min-height:0!important}
+.ctl [data-fs],.ctl [data-replay]{display:none!important}
+html,body{height:100%;overflow:hidden}
+.astage.rv .gw{filter:sepia(.55) saturate(1.5) hue-rotate(-12deg) brightness(.92)}
+.ctl:empty{display:none}
+.astage .hint{top:72px!important}</style>
+</head><body>
+<div class="stage astage" id="v7" aria-label="Arrival A: CRYO's ice world from orbit">
+    <div class="layer surf"><img src="img/surface.webp" alt="" draggable="false" loading="lazy" decoding="async"></div>
+    <div class="haze"></div>
+    <canvas class="hud" style="z-index:16"></canvas>
+    <div class="black"></div>
+    <div class="flash"></div>
+    <div class="asite">
+      <div class="row"></div>
+      <button class="back" type="button">Climb back to orbit</button>
+    </div>
+    <div class="vig"></div><div class="scan"></div>
+    <div class="nogl-note">WebGL is off here, so this shows the flat plate instead of the 3D globe.</div>
+    <div class="hint">Hover a site · click to dive</div>
+    <div class="scap"><span class="m">Point at a kind of work: the nearest survey ship comes over, drops its beam and shows the real work on the ice. Click to go down with it.</span><span class="t">Tap a kind of work: the nearest survey ship comes over and shows the real work on the ice. Tap again to go down with it.</span></div>
+    <div class="ctl"><button type="button" data-replay>Replay</button><button type="button" data-fs>Fullscreen</button></div>
+  </div>
+<script src="phos.js"></script>
+<script src="common.js"></script>
+<script type="module">
+import { mountA } from './landa.js';
+const CRYO = { globe: true, clouds: true, aurora: true, xray: true, xrayToggle: true, sky: true, tether3d: true, sunBehind: [-0.12, -0.42, 0.2],
+        sites: [{ k: 'LOGO', fx: 0.5, fy: 0.42 }, { k: 'BRAND', fx: 0.44, fy: 0.74 }, { k: '3D', fx: -0.12, fy: -0.42 }, { k: 'WEB', fx: 0.84, fy: 0.3 }],
+        limbVents: [[-0.3, -0.2, 0.8], [-0.2, -0.62, 0.6], [-0.58, 0.05, 0.9], [0.12, -0.86, 0.7], [0.5, -1.05, 0.6]],
+        features: ['plumes', 'industry', 'xray', 'depth'] };
+// Rovner & Co: the same world, turned and toned, with its own five kinds of work; plain tags for now (no hover previews)
+const ROVNER = { ...CRYO, name: 'ROVNER & CO', noPreview: true, xrayToggle: false,
+  sites: [{ k: 'WEBSITE', fx: 0.5, fy: 0.42 }, { k: 'DESIGN SYSTEM', fx: 0.84, fy: 0.3 }, { k: 'LOGO', fx: 0.44, fy: 0.74 }, { k: 'ILLUSTRATION', fx: -0.12, fy: -0.42 }, { k: 'ALPHABET', fx: 0.66, fy: 0.62 }] };
+const proj = (window.BORING && BORING.route && BORING.route.project) || 'cryo';
+const st = document.getElementById('v7');
+if (proj !== 'cryo') { st.classList.add('rv'); st.querySelector('.scap .m').textContent = 'Point at a kind of work to tag it. Click to go down.'; st.querySelector('.scap .t').textContent = 'Tap a kind of work to tag it, tap again to go down.'; }
+window.__L = { v7: mountA(st, proj === 'cryo' ? CRYO : ROVNER) };
+</script>
+</body></html>

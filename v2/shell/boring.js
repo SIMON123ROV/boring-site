@@ -21,7 +21,9 @@
     'rovner-co': { slug: 'rovner-co', name: 'Rovner & Co', arrival: 'rovner', kinds: { website: 'WEBSITE', 'design-system': 'DESIGN SYSTEM', logo: 'LOGO', illustration: 'ILLUSTRATION', alphabet: 'ALPHABET' } }
   };
   // the viewers that exist; everything else shows the "viewer coming" placeholder
-  const VIEWERS = { 'cryo/brand': 'brand', 'rovner-co/alphabet': 'alphabet', 'rovner-co/logo': 'logo' };
+  // scenes that behave like the brand viewer (light pages, Home at the bottom right, no Back of their own)
+  const LIKE_BRAND = ['brand', 'cryologo'];
+  const VIEWERS = { 'cryo/brand': 'brand', 'cryo/logo': 'cryologo', 'rovner-co/alphabet': 'alphabet', 'rovner-co/logo': 'logo' };
   const TITLES = { LOGO: 'Logo', '3D': '3D', WEB: 'Website design', BRAND: 'Brand system', WEBSITE: 'Website', 'DESIGN SYSTEM': 'Design system', ILLUSTRATION: 'Illustration', ALPHABET: 'Alphabet' };
   const slugOf = k => String(k).toLowerCase().replace(/\s+/g, '-');
   const OLD = { opening: 'intro', warroom: 'warroom' };
@@ -59,6 +61,7 @@ body>*:not(.bz-root){display:none!important}
 .bz-sp{position:absolute;left:max(12px,2vw);bottom:max(10px,2vh);z-index:4;width:300px;height:80px;opacity:0;pointer-events:none;transition:opacity 1.2s;border-radius:12px;overflow:hidden;transform-origin:0 100%}
 .bz-sp.on{opacity:.8;pointer-events:auto}.bz-sp.on:hover{opacity:1}
 .bz-sp.quiet{left:auto;right:max(12px,2vw);transform-origin:100% 100%}.bz-sp.quiet.on{opacity:.5}.bz-sp.quiet.on:hover{opacity:1}
+.bz-sp.small{left:auto;right:clamp(10px,1.6vw,18px);bottom:calc(clamp(10px,1.8vh,18px) + 48px);transform-origin:100% 100%;transform:scale(.7)}
 .bz-sp.else{left:auto;right:max(12px,2vw);transform-origin:100% 100%;transform:scale(.8)}
 @media(max-width:600px){.bz-sp{width:220px}.bz-sp.quiet{bottom:auto;top:6px;left:6px;right:auto;transform-origin:0 0;transform:scale(.5)}.bz-sp.else{transform:scale(.6)}}
 .bz-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity .3s;text-transform:uppercase;color:rgba(236,235,230,.6)}
@@ -167,7 +170,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       // the title film asks for the top of its track: the album from the start
       top() { if (!want || muted) return; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
       set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); clearTimeout(api._t); api._t = setTimeout(() => { if (!started) return; if (want && !muted && !playing) api.play(); else if (!want && playing) api.pause(); }, 1200); },   // quick turns of the selector can outrun the player: check once it has settled
-      place(scene) { box.classList.toggle('quiet', scene === 'seat'); box.classList.toggle('else', scene !== 'seat' && scene !== 'title'); },
+      place(scene) { box.classList.toggle('quiet', scene === 'seat'); box.classList.toggle('else', scene !== 'seat' && scene !== 'title' && !LIKE_BRAND.includes(scene)); box.classList.toggle('small', LIKE_BRAND.includes(scene)); },
       // what the title film gets instead of its own controller: the same calls, but Skip no longer stops the music
       proxy(S) { return { play: () => api.top(), seek: () => {}, pause: () => {}, resume: () => api.play(), togglePlay: () => {}, destroy: () => {}, loadUri: () => {},
         addListener: (ev, fn) => { if (ev === 'playback_update') { const off = api.sub(fn); S.offs.push(off); } } }; }
@@ -266,7 +269,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     chrome.classList.toggle('hide', !res || res.index || res.scene === 'return' || film);
     // these pieces keep their own captions and controls at the bottom left
     chrome.classList.toggle('top', !!res && ['arrival', 'intro', 'monument', 'warroom'].includes(res.scene));
-    chrome.classList.toggle('right', !!res && res.scene === 'brand');
+    chrome.classList.toggle('right', !!res && LIKE_BRAND.includes(res.scene));
   }
   let preSeat = null;
   const dropPre = () => { const p = preSeat; preSeat = null; if (p) p.p.then(f => f && f !== cur && closeFrame(f)); };
@@ -355,7 +358,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       if (res.scene === 'warroom') getHTML('arrival');
       if (res.scene === 'arrival') { getHTML('monument'); }
       if (res.scene === 'monument') getHTML((res.then && res.then.scene) || 'soon');
-      if (['brand', 'alphabet', 'logo', 'soon', 'arrival', 'monument'].includes(res.scene)) { getHTML('return'); getHTML('arrival'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
+      if (['brand', 'cryologo', 'alphabet', 'logo', 'soon', 'arrival', 'monument'].includes(res.scene)) { getHTML('return'); getHTML('arrival'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
     });
   }
 
@@ -374,7 +377,7 @@ ${r('/', 'The title film (logo, blue line, crawl, music through Spotify), the ti
 ${r('/?old=opening', 'OLD opening: canyon launch, climb to orbit, lightspeed, then the old war room', ['old', 'scroll'], 'Kept for reference. Replaced by the title film and the navigator\u2019s seat.')}
 ${r('/?old=warroom', 'OLD war room: the star chart on the war-room screen', ['old'], 'Kept for reference. Replaced by the navigator\u2019s seat.')}
 ${r('/cryo', 'OLD (still in use) CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}
-${r('/cryo/logo', 'CRYO logo: the approach beacon monument, then the viewer', ['monument real', 'viewer coming'], '')}
+${r('/cryo/logo', 'CRYO logo: the approach beacon monument, then the logo viewer', ['real'], 'New viewer. Not yet inside the bible\u2019s thin work frame: the shell has no such frame yet.')}
 ${r('/cryo/3d', 'CRYO 3D: the shield generator monument, then the viewer', ['monument real', 'viewer coming'], '')}
 ${r('/cryo/web', 'CRYO web: the relay bunker monument, then the viewer', ['monument real', 'viewer coming'], '')}
 ${r('/cryo/brand', 'CRYO brand: the supply depot, then the brand system viewer', ['real'], 'The depot painting plays with NO composite: the earlier composite (logo and sample-sheet styling) was rejected. Push goes straight into the brand viewer.')}
@@ -419,7 +422,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
   }
 
   /* ---------- back to orbit: from inside a project's work, pull back to its arrival ---------- */
-  const PAST = ['monument', 'brand', 'alphabet', 'logo', 'soon'];
+  const PAST = ['monument', 'brand', 'cryologo', 'alphabet', 'logo', 'soon'];
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const projOf = res => (res && res.route && res.route.project) || null;   // 'cryo' | 'rovner'
   let orbiting = false;
@@ -462,7 +465,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
     }
     // how light the page is under the pointer: the nearest painted background up the tree
     function lum(win, t) {
-      if (frameScene !== 'brand' && frameScene !== 'alphabet' && frameScene !== 'logo') return 0;
+      if (!LIKE_BRAND.includes(frameScene) && frameScene !== 'alphabet' && frameScene !== 'logo') return 0;
       for (let n = t; n && n.nodeType === 1; n = n.parentElement) {
         const m = win.getComputedStyle(n).backgroundColor.match(/[\d.]+/g); if (!m) continue;
         if (m.length > 3 && +m[3] < .5) continue; return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;

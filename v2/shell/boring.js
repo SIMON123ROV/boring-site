@@ -1,0 +1,307 @@
+/* Boring — the site shell.
+   Every Webflow page loads this one file. It takes over the window, reads the URL and plays the right scene. Each scene
+   is a self-contained piece (the opening, the war room, an arrival, a monument, a viewer) served from this repo through
+   jsDelivr and shown in a full-bleed same-origin frame, so every piece keeps its own fonts, styling and interactions.
+   Moving between scenes never reloads the page: the shell swaps frames with the piece's own transition and updates the
+   URL (history API), so the back button works and every URL is also a real Webflow page for direct links. */
+(() => {
+  if (window.__BORING_SHELL) return; window.__BORING_SHELL = 1;
+  const me = document.currentScript;
+  const BASE = ((me && me.dataset.base) || window.BORING_BASE || '').replace(/\/?$/, '/');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- the routes ---------- */
+  const PROJ = {
+    cryo: { slug: 'cryo', name: 'CRYO', arrival: 'cryo', kinds: { logo: 'LOGO', '3d': '3D', web: 'WEB', brand: 'BRAND' } },
+    'rovner-co': { slug: 'rovner-co', name: 'Rovner & Co', arrival: 'rovner', kinds: { website: 'WEBSITE', 'design-system': 'DESIGN SYSTEM', logo: 'LOGO', illustration: 'ILLUSTRATION', alphabet: 'ALPHABET' } }
+  };
+  // the viewers that exist; everything else shows the "viewer coming" placeholder
+  const VIEWERS = { 'cryo/brand': 'brand', 'rovner-co/alphabet': 'alphabet', 'rovner-co/logo': 'logo' };
+  const TITLES = { LOGO: 'Logo', '3D': '3D', WEB: 'Website design', BRAND: 'Brand system', WEBSITE: 'Website', 'DESIGN SYSTEM': 'Design system', ILLUSTRATION: 'Illustration', ALPHABET: 'Alphabet' };
+  const slugOf = k => String(k).toLowerCase().replace(/\s+/g, '-');
+  function resolve(path) {
+    const p = (path || '/').replace(/\/+$/, '') || '/';
+    if (p === '/') return { path: '/', scene: 'intro', title: 'Boring' };
+    if (p === '/index') return { path: p, scene: null, index: true, title: 'Index — Boring' };
+    const [, a, b] = p.split('/'), pr = PROJ[a];
+    if (!pr) return null;   // not a page of this site (the old About, Contact and episode pages keep their own behaviour)
+    if (!b) return { path: p, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
+    const K = pr.kinds[b]; if (!K) return { path: '/' + pr.slug, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
+    const viewer = VIEWERS[pr.slug + '/' + b] || 'soon';
+    const no = Object.keys(pr.kinds).indexOf(b) + 1;
+    const vr = { project: pr.arrival, projectName: pr.name, cat: K, label: K, title: TITLES[K], no, home: true };
+    const t = pr.name + ' · ' + TITLES[K] + ' — Boring';
+    // CRYO's kinds of work each have a monument first; Rovner & Co cuts straight to the viewer for now
+    if (pr.slug === 'cryo') return { path: p, scene: 'monument', route: { ...vr, monument: true }, then: { scene: viewer, route: vr }, title: t };
+    return { path: p, scene: viewer, route: vr, title: t };
+  }
+
+  /* ---------- the page: Webflow's body is kept, hidden; the shell draws everything ---------- */
+  const css = `
+html,body{margin:0!important;height:100%!important;overflow:hidden!important;background:#000!important}
+body>*:not(.bz-root){display:none!important}
+.bz-root{position:fixed;inset:0;z-index:2147483000;background:#000;color:#ecebe6;font:500 12px/1.4 "IBM Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.08em}
+.bz-root *{box-sizing:border-box}
+.bz-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000;opacity:0;transition:opacity var(--bz-fade,.6s) ease;transform-origin:50% 50%}
+.bz-frame.on{opacity:1}
+.bz-veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:#000;transition:opacity .45s ease}
+.bz-veil.white{background:#e9f1ff}.bz-veil.red{background:rgba(255,120,80,.55)}
+.bz-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity .3s;text-transform:uppercase;color:rgba(236,235,230,.6)}
+.bz-load.on{opacity:1}
+.bz-load i{display:block;width:140px;height:1px;background:rgba(255,74,30,.25);position:relative;overflow:hidden}
+.bz-load i::after{content:"";position:absolute;inset:0;width:40%;background:#ff4a1e;box-shadow:0 0 8px #ff4a1e;animation:bz-run 1.1s ease-in-out infinite}
+@keyframes bz-run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.bz-chrome{position:absolute;left:clamp(10px,1.6vw,18px);bottom:clamp(10px,1.8vh,18px);display:flex;gap:6px;z-index:5;transition:opacity .4s}
+.bz-chrome.top{bottom:auto;top:clamp(10px,1.6vw,18px)}
+.bz-chrome.right{left:auto;right:clamp(10px,1.6vw,18px)}
+.bz-chrome.hide{opacity:0;pointer-events:none}
+.bz-btn{min-height:40px;padding:0 13px;background:rgba(10,10,11,.66);border:1px solid rgba(255,255,255,.22);border-radius:3px;color:#ecebe6;font:inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:7px}
+.bz-btn:hover{border-color:rgba(255,255,255,.55)}
+.bz-btn:focus-visible{outline:2px solid #ff8a5c;outline-offset:2px}
+.bz-btn[hidden]{display:none}
+.bz-btn .dot{width:6px;height:6px;border-radius:50%;background:#ff4a1e;box-shadow:0 0 6px #ff4a1e}
+.bz-btn[aria-pressed=true] .dot{background:#555;box-shadow:none}
+.bz-ret{position:absolute;left:4vw;bottom:8vh;color:#ff4a1e;text-shadow:0 0 8px #ff4a1e;font-size:max(11px,1.3vw);opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+.bz-dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fffaf0;box-shadow:0 0 30px 14px rgba(255,250,240,.8);opacity:0;pointer-events:none;z-index:6}
+.bz-index{position:absolute;inset:0;overflow:auto;background:#0a0a0b;padding:clamp(20px,4vw,56px);font:15px/1.55 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:0}
+.bz-index h1{font:700 clamp(28px,4vw,44px)/1.05 Archivo,"Helvetica Neue",Helvetica,Arial,sans-serif;margin:0 0 6px}
+.bz-index h2{font-size:13px;color:#ff8a5c;text-transform:uppercase;letter-spacing:.1em;margin:36px 0 10px;font-weight:500}
+.bz-index p{color:#a19f97;max-width:72ch;margin:0 0 10px}
+.bz-index ul{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-width:920px}
+.bz-index li{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;padding:9px 0;border-top:1px solid #26252a}
+.bz-index a{color:#ecebe6;text-decoration:none;border-bottom:1px solid rgba(255,74,30,.6);overflow-wrap:anywhere}
+.bz-index a:hover{color:#ff8a5c}
+.bz-index small{color:#8a8880;font-size:13px}
+.bz-index .tag{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border:1px solid #57524a;margin-left:6px;color:#d9d3c6}
+.bz-index .tag.real{border-color:#ff4a1e;color:#ff8a5c}
+@media(max-width:600px){.bz-index li{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media (prefers-reduced-motion:reduce){.bz-frame{transition:none}.bz-load i::after{animation:none}}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  if (!document.querySelector('link[href*="IBM+Plex+Mono"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=IBM+Plex+Mono:wght@500&display=swap'; document.head.appendChild(l); }
+
+  const root = document.createElement('div'); root.className = 'bz-root';
+  root.innerHTML = `<div class="bz-veil"></div><div class="bz-load"><i></i><span>Loading</span></div>
+<div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
+<div class="bz-chrome hide"><button class="bz-btn" type="button" data-home hidden>\u2190 Home</button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
+  const mount = () => { if (!root.isConnected) document.body.appendChild(root); };
+  const veil = root.querySelector('.bz-veil'), loader = root.querySelector('.bz-load'), chrome = root.querySelector('.bz-chrome');
+  const bHome = chrome.querySelector('[data-home]'), bMute = chrome.querySelector('[data-mute]'), ret = root.querySelector('.bz-ret'), dot = root.querySelector('.bz-dot');
+
+  /* ---------- sound: one switch for the whole site. Pieces make their AudioContext through the shell, which can
+     start it (the click that led here counts) and silence it. ---------- */
+  let muted = false; try { muted = localStorage.getItem('boring-muted') === '1'; } catch (_) {}
+  const ctxs = new Set(), muteFns = new Set();
+  function setMuted(m) {
+    muted = m; try { localStorage.setItem('boring-muted', m ? '1' : '0'); } catch (_) {}
+    bMute.setAttribute('aria-pressed', String(m)); bMute.querySelector('.lbl').textContent = m ? 'Sound off' : 'Sound on';
+    for (const c of ctxs) { try { m ? c.suspend() : c._resume(); } catch (_) {} }
+    for (const f of muteFns) { try { f(m); } catch (_) {} }
+  }
+  bMute.addEventListener('click', () => setMuted(!muted)); setMuted(muted);
+  const AC = window.AudioContext || window.webkitAudioContext;
+
+  /* ---------- scenes in frames ---------- */
+  const html = {};
+  const getHTML = s => (html[s] ||= fetch(BASE + 'scenes/' + s + '/index.html').then(r => { if (!r.ok) throw new Error(s + ' ' + r.status); return r.text(); }));
+  function prep(src, scene) {
+    const base = BASE + 'scenes/' + scene + '/';
+    src = src.replace(/<(img|video)\b(?![^>]*\bcrossorigin)/gi, '<$1 crossorigin="anonymous"');
+    const inj = `<base href="${base}"><script>parent.BORING_INSTALL&&parent.BORING_INSTALL(window)<\/script>`;
+    return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, m => m + inj) : inj + src;
+  }
+  // what every scene gets: window.BORING, and the few fixes a page needs to live in a frame on another origin
+  window.BORING_INSTALL = win => {
+    const f = [...root.querySelectorAll('iframe')].find(x => x.contentWindow === win); if (!f) return;
+    const S = f._bz;
+    // images and video from the CDN must be CORS-clean, or the pieces that draw them into WebGL/canvas fail
+    const CDN = /^https:\/\/cdn\.jsdelivr\.net\//;
+    for (const P of [win.HTMLImageElement.prototype, win.HTMLMediaElement.prototype]) {
+      const d = Object.getOwnPropertyDescriptor(P, 'src'); if (!d || !d.set) continue;
+      Object.defineProperty(P, 'src', { configurable: true, enumerable: d.enumerable, get() { return d.get.call(this); }, set(v) {
+        try { if (!this.hasAttribute('crossorigin') && CDN.test(new URL(v, win.document.baseURI).href)) this.crossOrigin = 'anonymous'; } catch (_) {}
+        d.set.call(this, v); } });
+    }
+    // a frame's URL can't change; pieces that write #section into the address bar just skip it
+    for (const k of ['pushState', 'replaceState']) { const o = win.history[k].bind(win.history); win.history[k] = (...a) => { try { return o(...a); } catch (_) {} }; }
+    // the viewers' own Back (top left) leaves the work the same way Home does
+    win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
+    // in-page links (#section) scroll inside the piece instead of loading the CDN file; outside links open a tab
+    win.addEventListener('click', e => {
+      if (e.defaultPrevented) return; const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+      const h = a.getAttribute('href');
+      if (h.startsWith('#')) { e.preventDefault(); const el = h.length > 1 && win.document.getElementById(decodeURIComponent(h.slice(1))); if (el) el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); else if (h === '#' || h === '#top') win.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
+      if (/^https?:/i.test(h) && !a.target) { e.preventDefault(); window.open(h, '_blank', 'noopener'); }
+    });
+    if (AC) {
+      const Ctx = function (o) { const c = new AC(o); c._resume = c.resume.bind(c); c.resume = () => (muted ? Promise.resolve() : c._resume()); if (muted) c.suspend(); else c._resume().catch(() => {}); ctxs.add(c); S.ctxs.add(c); return c; };
+      win.AudioContext = Ctx; win.webkitAudioContext = Ctx;
+    }
+    win.BORING = {
+      route: S.route || {}, slug: slugOf,
+      get muted() { return muted; }, onMute(fn) { muteFns.add(fn); S.muteFns.add(fn); },
+      go: p => go(p), next: () => next(S), home: () => home(), ready: () => S.ready(),
+      dive: k => go(((S.route && S.route.base) || '') + '/' + slugOf(k), { from: 'dive' })
+    };
+  };
+  let cur = null, navId = 0, curRes = null;
+  function closeFrame(f) {
+    if (!f) return; const S = f._bz;
+    if (S) { for (const c of S.ctxs) { ctxs.delete(c); try { c.close(); } catch (_) {} } for (const fn of S.muteFns) muteFns.delete(fn); }
+    f.remove();
+  }
+  async function openScene(scene, route, id) {
+    const src = await getHTML(scene); if (id !== navId) return null;
+    const f = document.createElement('iframe'); f.className = 'bz-frame'; f.title = scene; f.setAttribute('allow', 'autoplay; fullscreen');
+    let ok; const ready = new Promise(r => (ok = r));
+    f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), ready: () => ok() };
+    f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
+    f.srcdoc = prep(src, scene); root.prepend(f);
+    const slow = setTimeout(() => loader.classList.add('on'), 450);
+    await Promise.race([ready, wait(20000)]); clearTimeout(slow); loader.classList.remove('on');
+    if (id !== navId) { closeFrame(f); return null; }
+    return f;
+  }
+  // put a new frame on screen: a dissolve by default
+  async function swap(f, how = {}) {
+    const old = cur; cur = f;
+    const ms = RM ? 0 : (how.ms ?? 600); f.style.setProperty('--bz-fade', ms + 'ms');
+    if (how.veil) { veil.className = 'bz-veil ' + how.veil; veil.style.transition = 'none'; veil.style.opacity = how.veilFrom ?? 1; }
+    f.style.zIndex = 1; if (old) old.style.zIndex = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => f.classList.add('on')));
+    try { f.contentWindow.focus(); } catch (_) {}
+    if (how.veil) { await wait(30); veil.style.transition = `opacity ${RM ? 0 : how.veilMs || 900}ms ease`; veil.style.opacity = 0; }
+    await wait(ms + 50); if (old && old !== cur) closeFrame(old);
+  }
+  function setChrome(res) {
+    const home = !!(res && res.scene && !['intro', 'warroom', 'return'].includes(res.scene));
+    bHome.hidden = !home;
+    chrome.classList.toggle('hide', !res || res.index || res.scene === 'return');
+    // these pieces keep their own captions and controls at the bottom left
+    chrome.classList.toggle('top', !!res && ['arrival', 'intro', 'monument', 'warroom'].includes(res.scene));
+    chrome.classList.toggle('right', !!res && res.scene === 'brand');
+  }
+  async function show(res, how = {}) {
+    const id = ++navId; curRes = res; document.title = res.title || 'Boring';
+    if (res.index) { renderIndex(); setChrome(res); return; }
+    removeIndex(); setChrome(res);
+    const f = await openScene(res.scene, res.route, id); if (!f) return;
+    f._res = res; await swap(f, how);
+    prefetch(res);
+  }
+  function next(S) {
+    const res = curRes; if (!res) return;
+    if (S && S.scene !== (cur && cur._bz.scene)) return;
+    if (res.scene === 'intro') return show({ ...res, scene: 'warroom' }, { veil: 'white', veilFrom: 0.95, veilMs: 1100, ms: 0 });
+    if (res.scene === 'return') return show({ path: '/', scene: 'warroom', title: 'Boring' }, { ms: 500 });
+    if (res.then) return show({ ...res, scene: res.then.scene, route: res.then.route, then: null }, { ms: 900 });
+  }
+  function go(path, opt = {}) {
+    const res = resolve(path); if (!res) { location.href = path; return; }
+    if (location.pathname.replace(/\/+$/, '') !== res.path.replace(/\/+$/, '') || opt.replace) history[opt.replace ? 'replaceState' : 'pushState']({ bz: 1 }, '', res.path);
+    const how = opt.from === 'dive' ? { ms: 350 } : res.scene === 'arrival' ? { veil: 'black', veilMs: 500, ms: 0 } : {};
+    return show(res, how);
+  }
+  // Home: the viewer switches off like a tube, a red cut to the war room set, the screen redraws, push in, the war room
+  let homing = false;
+  async function home() {
+    if (homing) return; homing = true;
+    const id = ++navId; history.pushState({ bz: 1 }, '', '/');
+    curRes = { path: '/', scene: 'return', title: 'Boring' }; document.title = 'Boring'; setChrome(curRes); removeIndex();
+    const old = cur;
+    const loading = getHTML('return').then(() => openScene('return', {}, id));
+    if (old && !RM) {
+      old.style.transition = 'transform .38s cubic-bezier(.6,0,.9,.4), filter .38s'; old.style.filter = 'brightness(2.6)'; old.style.transform = 'scale(1,.006)';
+      await wait(380); ret.style.opacity = 1;
+      old.style.transition = 'transform .3s cubic-bezier(.6,0,.9,.4)'; old.style.transform = 'scale(.004,.006)';
+      await wait(300); old.style.opacity = 0; dot.style.transition = 'opacity .3s'; dot.style.opacity = 1;
+      await wait(320); dot.style.opacity = 0;
+    }
+    const f = await loading; homing = false;
+    if (!f || id !== navId) { ret.style.opacity = 0; return; }
+    f._res = curRes; ret.style.opacity = 0;
+    await swap(f, { ms: 0, veil: 'red', veilMs: 260 });
+  }
+  bHome.addEventListener('click', () => home());
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !bHome.hidden && curRes && curRes.scene !== 'monument') home(); });
+  addEventListener('message', e => { if (e.data === 'boring:home') home(); });
+  addEventListener('popstate', () => { const r = resolve(location.pathname); if (r) show(r, { ms: 400 }); else location.reload(); });
+
+  // warm the cache for where a visitor is likely to go next
+  const warmed = new Set();
+  function warm(u) { if (warmed.has(u)) return; warmed.add(u); fetch(u).catch(() => {}); }
+  function prefetch(res) {
+    const later = fn => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(fn);
+    later(() => {
+      if (res.scene === 'intro') { getHTML('warroom'); warm(BASE + 'scenes/warroom/w.js'); }
+      if (res.scene === 'warroom') getHTML('arrival');
+      if (res.scene === 'arrival') { getHTML('monument'); }
+      if (res.scene === 'monument') getHTML((res.then && res.then.scene) || 'soon');
+      if (['brand', 'alphabet', 'logo', 'soon', 'arrival'].includes(res.scene)) { getHTML('return'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
+    });
+  }
+
+  /* ---------- /index: a plain debug index of every route and every mock-up made so far ---------- */
+  let idx = null;
+  function removeIndex() { if (idx) { idx.remove(); idx = null; } }
+  function renderIndex() {
+    removeIndex(); const old = cur; cur = null; if (old) closeFrame(old);
+    const A = id => 'https://claude.ai/artifact/' + id;
+    const r = (path, what, tags, note) => `<li><a href="${path}" data-route>${path}</a><span>${what} ${tags.map(t => `<span class="tag${t === 'real' ? ' real' : ''}">${t}</span>`).join('')}${note ? `<br><small>${note}</small>` : ''}</span></li>`;
+    const x = (id, what, note) => `<li><a href="${A(id)}" target="_blank" rel="noopener">${what}</a><span><small>${note}</small></span></li>`;
+    idx = document.createElement('div'); idx.className = 'bz-index';
+    idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
+<h2>Routes</h2><ul>
+${r('/', 'Opening: canyon launch, climb to orbit, lightspeed, then the war room', ['real', 'scroll'], 'The canyon launch is a preview-quality stand-in (the canyon is parked). The climb is the final render. The lightspeed streak is new and simple.')}
+${r('/cryo', 'CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}
+${r('/cryo/logo', 'CRYO logo: the approach beacon monument, then the viewer', ['monument real', 'viewer coming'], '')}
+${r('/cryo/3d', 'CRYO 3D: the shield generator monument, then the viewer', ['monument real', 'viewer coming'], '')}
+${r('/cryo/web', 'CRYO web: the relay bunker monument, then the viewer', ['monument real', 'viewer coming'], '')}
+${r('/cryo/brand', 'CRYO brand: the supply depot, then the brand system viewer', ['real'], 'The depot painting plays with NO composite: the earlier composite (logo and sample-sheet styling) was rejected. Push goes straight into the brand viewer.')}
+${r('/rovner-co', 'Rovner & Co arrival: the same moon, turned and toned', ['variant'], 'Plain tags (WEBSITE, DESIGN SYSTEM, LOGO, ILLUSTRATION, ALPHABET), no hover previews yet. No monuments yet: a tag cuts straight to its viewer.')}
+${r('/rovner-co/alphabet', 'Rovner & Co alphabet viewer', ['real'], '')}
+${r('/rovner-co/logo', 'Rovner & Co logo viewer', ['real'], '')}
+${r('/rovner-co/website', 'Rovner & Co website', ['viewer coming'], '')}
+${r('/rovner-co/design-system', 'Rovner & Co design system', ['viewer coming'], '')}
+${r('/rovner-co/illustration', 'Rovner & Co illustration', ['viewer coming'], '')}
+</ul>
+<p style="margin-top:14px">Home (bottom left in every viewer, or Esc) plays the war-room return: the viewer switches off, the real AI-built war-room set, the screen redraws, push in, back to the war room.</p>
+<h2>Parked and stand-ins</h2><ul>
+<li><span>Canyon launch</span><span><small>Parked; the opening uses its preview render as a stand-in.</small></span></li>
+<li><span>CRYO brand monument composite</span><span><small>Rejected; the depot plays without it until a new composite is made.</small></span></li>
+<li><span>Viewers for CRYO logo, 3D, web; Rovner & Co website, design system, illustration</span><span><small>Not designed yet; each shows a named placeholder.</small></span></li>
+<li><span>Planetarium, contact, about</span><span><small>Parked; not on this site.</small></span></li>
+</ul>
+<h2>Stand-alone mock-ups</h2><ul>
+${x('SS7u13WJfcjUxDKrJkiiT5', 'Pre-vis board: the rest of the site', 'The board for the whole site')}
+${x('DcJmbkmvibamHg6Ubu8iom', 'Boring first screen (scroll player)', 'Earlier scroll player: hangar, launch, climb frames')}
+${x('QCPKcH31k6kYg7EatUvt4C', 'From the war room to a project', 'The war-room CRT screen mock-up')}
+${x('C2DYbhr4Kv6E5ysWHs6iHp', 'Arrival A: the landscape', 'The arrival as a mock-up page')}
+${x('SMv74fP1L6sQoXUCVPnMvQ', 'On click: five ways in (monuments)', 'Includes the four monument paintings and option 2, the monument')}
+${x('YFD8d5i5AVp34nMayEJRVV', 'On click: the journey (war-room return)', 'The journey pre-vis and the back-to-the-homepage animatic')}
+${x('Bw6wpcGtdkCVstTJYMc1jm', 'CRYO brand system', 'The brand viewer, stand-alone')}
+${x('Cq59Wu6oqT1Lu9sfuVUVUD', 'Rovner alphabet viewer', 'Stand-alone')}
+${x('ArT47YJrfxjLtPtXR6acNU', 'Rovner & Co logo viewer', 'Stand-alone')}
+${x('2Rpy5rUs5q3jLERdYiaJUe', 'The rebel fleet, as acquired', 'Ships sheet')}
+${x('MHzNs8KbNCSUUbW63Ykrhm', 'The canyon fortress', '')}
+${x('T2AS5uJ3qKzZ2RQ9eaowab', 'The fortress door', '')}
+${x('3rSGiE3cx2bMwbjG5nwos1', 'Shot 2–3, the door', '')}
+${x('CoUQ3GQfnfEr5BwfUa4SyN', 'First screen storyboard', '')}
+${x('2xP25NSLhqn13gkr9aNqF7', 'Racing boat, final finish', '')}
+${x('FXUTUzrgsihZ4qBroEcsyH', 'Courier and blockade runner', '')}
+${x('KPh6kRgNvyJ8VVeNe7BxGh', 'The strike ship', '')}
+${x('7y6Pwsxg8PByEMRDzD5Rpb', 'The jet-stick, simplified', '')}
+${x('CX8986ryTjK4nrdScnwXNW', 'The tripod jet-stick', '')}
+${x('E8DrTvtMaqBKzjqMnAttrc', 'The blockade gate', '')}
+${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier brand pre-vis')}
+</ul>
+<p style="margin-top:24px"><small>Landing-gear sheet: not found in the artifact list from here, so it is not linked.</small></p>`;
+    idx.addEventListener('click', e => { const a = e.target.closest('a[data-route]'); if (!a) return; e.preventDefault(); go(a.getAttribute('href')); });
+    root.appendChild(idx);
+  }
+
+  /* ---------- start ---------- */
+  const start = () => { const res = resolve(location.pathname); if (!res) { st.remove(); return; } mount(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
+  if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }
+  if (document.body) start(); else addEventListener('DOMContentLoaded', start);
+})();

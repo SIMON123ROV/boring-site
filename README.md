@@ -40,3 +40,13 @@ The 3D bundle is too big for Webflow custom code, which allows 50,000 characters
 Browsers keep jsDelivr files for 7 days, so the Webflow loader points at an exact commit, not `@main`.
 After pushing, put the new commit hash in `webflow/site.js`, register it in Webflow as a new inline
 script version, apply it with set_site_scripts, and republish staging.
+
+## v2: the working site (Dec 22 2026)
+Everything under `v2/` is the current site; the folders above are the earlier fleet prototype.
+- `v2/shell/boring.js` — loaded by every Webflow page (site-wide footer code). It reads the URL, shows the scene in a full-bleed same-origin frame, swaps scenes without a page load (history API), and owns the Home return and the site-wide sound switch.
+- `v2/scenes/*` — one folder per piece: `intro` (scroll cinematic), `warroom` (CRT star chart), `arrival` (CRYO and Rovner & Co), `monument`, `brand`, `alphabet`, `logo`, `return` (war-room animatic), `soon` (placeholder).
+- `v2/vendor/three` — the one three.js (r170) every scene shares.
+- `v2/tools/build.py` rebuilds the scenes from the working folders, with the small patches each piece needs; `v2/tools/monument.html` is the monument player.
+- jsDelivr refuses a GitHub commit over 50 MB, so `v2/tools/publish_cdn.sh` puts the scenes on two branches: `cdn-a` (shell, vendor and every scene but the arrival) and `cdn-b` (vendor and the arrival). Webflow's footer pins both commit hashes:
+  `<script src=".../boring-site@<cdn-a>/v2/shell/boring.js" data-base=".../boring-site@<cdn-a>/v2/" data-base-b=".../boring-site@<cdn-b>/v2/"></script>`
+- The CRYO brand viewer's reference photos are not in this public repo; they are Webflow assets (`v2/tools/brand_refs.json`).

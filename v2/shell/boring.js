@@ -23,6 +23,8 @@
   // the viewers that exist; everything else shows the "viewer coming" placeholder
   // scenes that behave like the brand viewer (light pages, Home at the bottom right, no Back of their own)
   const LIKE_BRAND = ['brand', 'cryologo'];
+  // the work, shown inside the thin slate frame; and the full-bleed scenes that only get the instruments
+  const SLATE = ['brand', 'cryologo', 'alphabet', 'logo', 'soon'], FLOAT = ['arrival', 'monument', 'warroom', 'intro'];
   const VIEWERS = { 'cryo/brand': 'brand', 'cryo/logo': 'cryologo', 'rovner-co/alphabet': 'alphabet', 'rovner-co/logo': 'logo' };
   const TITLES = { LOGO: 'Logo', '3D': '3D', WEB: 'Website design', BRAND: 'Brand system', WEBSITE: 'Website', 'DESIGN SYSTEM': 'Design system', ILLUSTRATION: 'Illustration', ALPHABET: 'Alphabet' };
   const slugOf = k => String(k).toLowerCase().replace(/\s+/g, '-');
@@ -58,12 +60,67 @@ body>*:not(.bz-root){display:none!important}
 .bz-frame.on{opacity:1}
 .bz-veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:#000;transition:opacity .45s ease}
 .bz-veil.white{background:#e9f1ff}.bz-veil.red{background:rgba(255,120,80,.55)}
-.bz-sp{position:absolute;left:max(12px,2vw);bottom:max(10px,2vh);z-index:4;width:300px;height:80px;opacity:0;pointer-events:none;transition:opacity 1.2s;border-radius:12px;overflow:hidden;transform-origin:0 100%}
-.bz-sp.on{opacity:.8;pointer-events:auto}.bz-sp.on:hover{opacity:1}
-.bz-sp.quiet{left:auto;right:max(12px,2vw);transform-origin:100% 100%}.bz-sp.quiet.on{opacity:.5}.bz-sp.quiet.on:hover{opacity:1}
-.bz-sp.small{left:auto;right:clamp(10px,1.6vw,18px);bottom:calc(clamp(10px,1.8vh,18px) + 48px);transform-origin:100% 100%;transform:scale(.7)}
-.bz-sp.else{left:auto;right:max(12px,2vw);transform-origin:100% 100%;transform:scale(.8)}
-@media(max-width:600px){.bz-sp{width:220px}.bz-sp.quiet{bottom:auto;top:6px;left:6px;right:auto;transform-origin:0 0;transform:scale(.5)}.bz-sp.else{transform:scale(.6)}}
+.bz-chrome{display:none!important}
+/* ---- the work frame: a hairline slate round the work; the work itself is never treated ---- */
+.bz-root{--st:30px;--sb:40px;--sx:8px;--ph:#ff5a26}
+.bz-frame.in{left:var(--sx);top:var(--st);width:calc(100% - 2*var(--sx));height:calc(100% - var(--st) - var(--sb));outline:1px solid rgba(255,90,38,.42);outline-offset:0}
+.bz-ui{position:absolute;inset:0;z-index:5;pointer-events:none}
+.bz-ui>*{position:absolute;pointer-events:auto}
+.bz-ui svg.hz{display:block;overflow:visible}.bz-ui svg.hz path{fill:none;stroke:var(--ph);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,90,38,.55))}
+.bz-cat,.bz-reel{pointer-events:none!important;opacity:.9}
+.bz-cat{left:calc(var(--sx) + 4px);top:calc((var(--st) - 10px)/2)}
+.bz-reel{left:50%;bottom:calc((var(--sb) - 10px)/2);transform:translateX(-50%)}
+/* instruments: small worn console parts, never web buttons */
+.bz-ins{appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;height:30px;outline:0}
+.bz-ins:focus-visible{box-shadow:0 0 0 1px var(--ph),0 0 10px rgba(255,90,38,.6)}
+.bz-ins[hidden]{display:none}
+.bz-plate{position:relative;display:block;height:24px;border-radius:3px;background:linear-gradient(#3b3c38,#23241f);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.7);border:1px solid #14140f}
+.bz-plate::before,.bz-plate::after{content:"";position:absolute;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:#15150f;box-shadow:0 1px 0 rgba(255,255,255,.12)}
+.bz-plate::before{left:3px}.bz-plate::after{right:3px}
+/* recall: a red switch under a wire guard; hover lifts the guard in three steps, click throws it */
+.bz-recall .bz-plate{width:46px}
+.bz-recall .lv{position:absolute;left:50%;top:50%;width:9px;height:14px;margin:-7px 0 0 -4.5px;border-radius:2px;background:linear-gradient(#e5483a,#8c1d14);box-shadow:0 1px 1px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.3);transform-origin:50% 100%;transform:rotate(-14deg);transition:transform .08s steps(2)}
+.bz-recall .gd{position:absolute;left:50%;top:2px;width:22px;height:18px;margin-left:-11px;border:2px solid #b9b3a2;border-bottom:0;border-radius:6px 6px 0 0;box-shadow:0 1px 0 rgba(0,0,0,.6);transform-origin:50% 0;transition:transform .18s steps(3),opacity .18s steps(3)}
+.bz-recall:hover .gd,.bz-recall:focus-visible .gd,.bz-recall.up .gd{transform:perspective(60px) rotateX(74deg);opacity:.75}
+.bz-recall.thrown .lv{transform:rotate(16deg)}
+/* sound selector: three detents, ALL / RADIO / SILENCE */
+.bz-sel .bz-plate{width:30px}
+.bz-sel .kn{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b6c66,#2b2c27 70%);box-shadow:0 1px 2px rgba(0,0,0,.8);transition:transform .1s steps(2)}
+.bz-sel .kn::after{content:"";position:absolute;left:50%;top:1px;width:2px;height:7px;margin-left:-1px;background:#e9e2d3;border-radius:1px}
+.bz-sel[data-p="0"] .kn{transform:rotate(-52deg)}.bz-sel[data-p="2"] .kn{transform:rotate(52deg)}
+.bz-ins:hover .bz-plate{filter:brightness(1.25)}
+/* the radio: a slot in the frame that the Spotify player sits in; it opens when touched */
+.bz-radio{width:126px;height:38px;border-radius:4px;background:linear-gradient(#34352f,#1c1d19);border:1px solid #101010;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 1px 3px rgba(0,0,0,.8);transition:width .22s steps(4),height .22s steps(4)}
+.bz-radio .slot{position:absolute;left:4px;top:3px;right:4px;bottom:3px;border-radius:3px;background:#050505;box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #000;overflow:hidden}
+.bz-radio .bz-sp{position:absolute;left:0;top:0;width:300px;height:80px;border-radius:12px;overflow:hidden;transform-origin:0 0;transform:scale(.3934);filter:saturate(.55) brightness(.8);transition:transform .22s steps(4),filter .2s}
+.bz-radio .tap{position:absolute;inset:0;border:0;padding:0;background:none;cursor:pointer;appearance:none;-webkit-appearance:none}
+.bz-radio.open{width:308px;height:86px}.bz-radio.open .bz-sp{transform:none;filter:none}.bz-radio.open .tap{display:none}
+/* where things sit, by kind of scene */
+.bz-root[data-ui=slate] .bz-recall{left:calc(var(--sx) + 2px);bottom:calc((var(--sb) - 30px)/2)}
+.bz-root[data-ui=slate] .bz-orbit{left:calc(var(--sx) + 118px);bottom:calc((var(--sb) - 30px)/2)}
+.bz-root[data-ui=slate] .bz-sel{right:calc(var(--sx) + 2px);top:calc((var(--st) - 30px)/2)}
+.bz-root[data-ui=slate] .bz-radio{right:var(--sx);bottom:1px}
+.bz-root[data-ui=float] .bz-recall{left:12px;top:10px}.bz-root[data-ui=float] .bz-sel{left:140px;top:10px}.bz-root[data-ui=float] .bz-orbit{left:250px;top:10px}
+.bz-root[data-ui=float] .bz-radio,.bz-root[data-ui=seat] .bz-radio{right:10px;bottom:10px}
+.bz-root[data-ui=float] .bz-cat,.bz-root[data-ui=float] .bz-reel,.bz-root[data-ui=seat] .bz-cat,.bz-root[data-ui=seat] .bz-reel,.bz-root[data-ui=seat] .bz-recall,.bz-root[data-ui=seat] .bz-sel,.bz-root[data-ui=seat] .bz-orbit{display:none}
+.bz-root[data-ui=none] .bz-ui>*{display:none}
+/* the title film keeps its player exactly where its maker put it: no housing */
+.bz-root[data-ui=title] .bz-ui>*:not(.bz-radio){display:none}
+.bz-root[data-ui=title] .bz-radio{left:max(12px,2vw);bottom:max(10px,2vh);width:300px;height:80px;background:none;border:0;box-shadow:none;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.bz-root[data-ui=title] .bz-radio.on{opacity:.8;pointer-events:auto}.bz-root[data-ui=title] .bz-radio.on:hover{opacity:1}
+.bz-root[data-ui=title] .bz-radio .slot{inset:0;background:none;box-shadow:none;border-radius:12px}.bz-root[data-ui=title] .bz-radio .bz-sp{transform:none;filter:none}.bz-root[data-ui=title] .bz-radio .tap{display:none}
+@media(max-width:600px){
+  .bz-root{--st:30px;--sb:46px;--sx:0px}
+  .bz-ins{height:40px}
+  .bz-root[data-ui=slate] .bz-recall{left:6px}.bz-root[data-ui=slate] .bz-orbit{left:70px}.bz-root[data-ui=slate] .bz-recall .hz,.bz-root[data-ui=float] .bz-recall .hz{display:none}
+  .bz-root[data-ui=slate] .bz-sel{right:6px;top:-5px}
+  .bz-root[data-ui=slate] .bz-radio{right:4px;bottom:4px}
+  .bz-reel{left:auto;right:138px;transform:none}
+  .bz-root[data-ui=float] .bz-sel{left:72px}.bz-root[data-ui=float] .bz-sel .hz{display:none}.bz-root[data-ui=float] .bz-orbit{left:116px}
+  .bz-root[data-ui=seat] .bz-radio{right:auto;left:6px;bottom:auto;top:6px}
+  .bz-root[data-ui=title] .bz-radio{width:220px}.bz-root[data-ui=title] .bz-radio .bz-sp{width:220px}
+  .bz-radio.open{width:308px}
+}
 .bz-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity .3s;text-transform:uppercase;color:rgba(236,235,230,.6)}
 .bz-load.on{opacity:1}
 .bz-load i{display:block;width:140px;height:1px;background:rgba(255,74,30,.25);position:relative;overflow:hidden}
@@ -127,7 +184,11 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
 
   const root = document.createElement('div'); root.className = 'bz-root';
   root.innerHTML = `<div class="bz-veil"></div><div class="bz-load"><i></i><span>Loading</span></div>
-<div class="bz-sp" aria-label="Music: the 1977 soundtrack album, on Spotify"><div></div></div>
+<div class="bz-ui"><span class="bz-cat" aria-hidden="true"></span><span class="bz-reel" aria-hidden="true"></span>
+<button class="bz-ins bz-recall" type="button" aria-label="Recall: come home" data-word="Home"><span class="bz-plate"><i class="lv"></i><i class="gd"></i></span><span class="lb" data-hz="RECALL"></span></button>
+<button class="bz-ins bz-orbit" type="button" aria-label="Back to orbit" data-word="Orbit" hidden><span class="lb" data-hz="▸ ORBIT"></span></button>
+<button class="bz-ins bz-sel" type="button" aria-label="Sound selector" data-word="Sound" data-p="0"><span class="lb"></span><span class="bz-plate"><i class="kn"></i></span></button>
+<div class="bz-radio" aria-label="Radio: the 1977 soundtrack album, on Spotify"><div class="slot"><div class="bz-sp"><div></div></div></div><button class="tap" type="button" aria-label="Open the radio" data-word="Radio"></button></div></div>
 <div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
 <div class="bz-cur" aria-hidden="true"><i></i><span class="cl"></span><b class="pp"><canvas></canvas></b><em class="mqw"><em class="mq"><s></s></em></em></div>
 <div class="bz-chrome hide"><button class="bz-btn" type="button" data-home aria-label="Home" hidden>\u2190<span class="lbl">Home</span></button><button class="bz-btn" type="button" data-orbit hidden>Back to orbit</button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
@@ -157,7 +218,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     window.onSpotifyIframeApiReady = API => { API.createController(box.firstElementChild, { uri: URI, width: '100%', height: 80 }, c => { ctrl = c;
       c.addListener('playback_update', e => { const d = (e && e.data) || {}; playing = !d.isPaused; if (playing && d.position > 0) started = true;
         if (d.playingURI && !/3ZSf1TJZyRb0rnWYuUtdX4/.test(d.playingURI)) first = false;
-        box.classList.toggle('on', started); for (const f of subs) { try { f(e); } catch (_) {} } });
+        box.closest('.bz-radio').classList.toggle('on', started); for (const f of subs) { try { f(e); } catch (_) {} } });
       okR(c); }); };
     const safe = fn => { try { ctrl && fn(ctrl); } catch (_) {} };
     const api = {
@@ -170,7 +231,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       // the title film asks for the top of its track: the album from the start
       top() { if (!want || muted) return; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
       set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); clearTimeout(api._t); api._t = setTimeout(() => { if (!started) return; if (want && !muted && !playing) api.play(); else if (!want && playing) api.pause(); }, 1200); },   // quick turns of the selector can outrun the player: check once it has settled
-      place(scene) { box.classList.toggle('quiet', scene === 'seat'); box.classList.toggle('else', scene !== 'seat' && scene !== 'title' && !LIKE_BRAND.includes(scene)); box.classList.toggle('small', LIKE_BRAND.includes(scene)); },
+      place() {},
       // what the title film gets instead of its own controller: the same calls, but Skip no longer stops the music
       proxy(S) { return { play: () => api.top(), seek: () => {}, pause: () => {}, resume: () => api.play(), togglePlay: () => {}, destroy: () => {}, loadUri: () => {},
         addListener: (ev, fn) => { if (ev === 'playback_update') { const off = api.sub(fn); S.offs.push(off); } } }; }
@@ -179,6 +240,49 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     api.kick = () => { if (started || !want || !curRes || curRes.scene === 'title') return; api.play(); };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => api.kick(), true);
     window.BORING_MUSIC = api; return api;
+  })();
+
+  /* ---------- the frame and its instruments: catalogue slate, reel counter, recall switch, sound selector, radio ---------- */
+  const UI = (() => {
+    const ui = root.querySelector('.bz-ui'), cat = ui.querySelector('.bz-cat'), reel = ui.querySelector('.bz-reel'), rec = ui.querySelector('.bz-recall'), orb = ui.querySelector('.bz-orbit'), sel = ui.querySelector('.bz-sel'), radio = ui.querySelector('.bz-radio');
+    const NAMES = ['ALL', 'RADIO', 'SILENCE'], KEYS = ['all', 'radio', 'silence'];
+    // machine lettering: Hershey strokes, the same data the seat's screens use
+    const hz = (el, text, h = 10) => { el._t = text; el._h = h; if (!window.HERSHEY) return; if (!text) { el.innerHTML = ''; return; } const w = Math.ceil(HERSHEY.width(text, h) + 2); el.innerHTML = `<svg class="hz" width="${w}" height="${h + 2}" viewBox="0 0 ${w} ${h + 2}" aria-hidden="true"><path d="${HERSHEY.d(text, 1, 1, h)}"/></svg>`; };
+    const all = () => { for (const e of ui.querySelectorAll('[data-hz]')) hz(e, e.dataset.hz, 9); for (const e of [cat, reel, sel.querySelector('.lb')]) if (e._t) hz(e, e._t, e._h); };
+    const boot = () => { const sc = document.createElement('script'); sc.src = BASE + 'scenes/seat/hershey.js'; sc.onload = all; document.head.appendChild(sc); };
+    const mode = () => { let i = 0; try { i = Math.max(0, KEYS.indexOf(localStorage.getItem('boring-sound') || 'all')); } catch (_) {} return muted ? 2 : i; };
+    const showMode = () => { const i = mode(); sel.dataset.p = i; sel.setAttribute('aria-label', 'Sound selector: ' + NAMES[i].toLowerCase()); hz(sel.querySelector('.lb'), NAMES[i], 9); };
+    sel.addEventListener('click', () => { const i = (mode() + 1) % 3; try { localStorage.setItem('boring-sound', KEYS[i]); } catch (_) {} setMuted(i === 2); MUSIC.set(i === 0); showMode(); });
+    rec.addEventListener('click', () => { if (rec.classList.contains('thrown')) return; rec.classList.add('thrown', 'up'); setTimeout(() => { home(); setTimeout(() => rec.classList.remove('thrown', 'up'), 900); }, RM ? 0 : 220); });
+    orb.addEventListener('click', () => orbit());
+    // the radio opens when touched and shuts when you leave it
+    let shut = 0; const open = on => { clearTimeout(shut); radio.classList.toggle('open', on); };
+    radio.querySelector('.tap').addEventListener('click', e => { e.stopPropagation(); open(true); });
+    radio.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && root.dataset.ui !== 'title') open(true); });
+    radio.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') shut = setTimeout(() => open(false), 500); });
+    addEventListener('pointerdown', e => { if (!radio.contains(e.target)) open(false); }, true);
+    const CATS = { cryo: 'CRY-001', rovner: 'RVN-002' };
+    function set(res) {
+      const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'seat' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
+      root.dataset.ui = kind; open(false); showMode();
+      rec.hidden = sc === 'intro' || sc === 'warroom';
+      orb.hidden = !(res && PAST.includes(sc) && !FINE);
+      if (kind === 'slate') { const r = res.route || {}, pr = Object.values(PROJ).find(p => p.arrival === r.project), n = pr ? Object.keys(pr.kinds).length : 0;
+        hz(cat, [CATS[r.project] || '', r.label ? '\u201c' + r.label + '\u201d' : '', r.no && n ? r.no + ' OF ' + n : ''].filter(Boolean).join(' \u00b7 '), 10); hz(reel, '', 10); secs = null; }
+    }
+    // the reel counter: which chapter of the work is on screen, and how much has run
+    let secs = null, secsOf = null, last = '';
+    setInterval(() => {
+      if (root.dataset.ui !== 'slate' || !cur) return;
+      try { const w = cur.contentWindow, d = w.document; if (!d.body) return;
+        if (secsOf !== cur || !secs) { secsOf = cur; secs = [...d.querySelectorAll('main section[id], section.sec[id]')]; }
+        const y = w.scrollY || 0; let k = 0; secs.forEach((x, i) => { if (x.getBoundingClientRect().top <= w.innerHeight * 0.45) k = i + 1; });
+        const ft = String(Math.round(y / 12)).padStart(4, '0'), ch = String(k).padStart(2, '0') + ' OF ' + String(secs.length).padStart(2, '0');
+        const t = innerWidth <= 600 ? (secs.length ? ch : ft + ' FT') : (secs.length ? 'REEL ' + ch + ' \u00b7 ' : '') + ft + ' FT';   // a phone has room for the chapter only
+        if (t !== last) { last = t; hz(reel, t, 10); }
+      } catch (_) {}
+    }, 160);
+    return { set, boot, showMode, shutRadio: () => open(false) };
   })();
 
   /* ---------- scenes in frames ---------- */
@@ -208,7 +312,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     // the viewers' own Back (top left) leaves the work the same way Home does
     win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
     CUR.attach(win, S);
-    for (const ev of ['pointerdown', 'keydown']) win.addEventListener(ev, () => MUSIC.kick(), true);
+    for (const ev of ['pointerdown', 'keydown']) win.addEventListener(ev, () => { MUSIC.kick(); if (ev === 'pointerdown') UI.shutRadio(); }, true);
     if (S.scene === 'title') {   // the film's own Spotify call is answered with the shell's embed
       Object.defineProperty(win, 'onSpotifyIframeApiReady', { configurable: true, get: () => () => {}, set: fn => { MUSIC.ready.then(() => { try { fn({ createController: (el, o, cb) => cb(MUSIC.proxy(S)) }); } catch (e) { console.warn(e); } }); } });
     }
@@ -227,7 +331,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       route: S.route || {}, slug: slugOf,
       get muted() { return muted; }, onMute(fn) { muteFns.add(fn); S.muteFns.add(fn); },
       go: p => go(p), next: () => next(S), home: () => home(), ready: () => S.ready(),
-      word: w => CUR.say(w), cut: () => {}, mute: m => setMuted(!!m), music: on => MUSIC.set(on), get musicOn() { return MUSIC.want; },
+      word: w => CUR.say(w), cut: () => {}, mute: m => { setMuted(!!m); UI.showMode(); }, music: on => MUSIC.set(on), get musicOn() { return MUSIC.want; },
       dive: k => go(((S.route && S.route.base) || '') + '/' + slugOf(k), { from: 'dive' })
     };
   };
@@ -243,6 +347,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     let ok; const ready = new Promise(r => (ok = r));
     f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), offs: [], ready: () => ok() };
     f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
+    if (SLATE.includes(scene)) f.classList.add('in');
     f.srcdoc = prep(src, scene); root.prepend(f);
     const slow = quiet ? 0 : setTimeout(() => loader.classList.add('on'), 450);
     await Promise.race([ready, wait(20000)]); clearTimeout(slow); loader.classList.remove('on');
@@ -261,6 +366,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     await wait(ms + 50); if (old && old !== cur) closeFrame(old);
   }
   function setChrome(res) {
+    UI.set(res);
     // the Rovner & Co viewers have their own Back (top left), which plays the same return
     const home = !!(res && res.scene && !['intro', 'warroom', 'return', 'alphabet', 'logo'].includes(res.scene));
     const film = !!res && (res.scene === 'title' || res.scene === 'seat');   // no web controls here: the seat has its own instruments
@@ -287,7 +393,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     if (S && S.scene !== (cur && cur._bz.scene)) return;
     if (res.scene === 'title') return tilt(res);
     if (res.scene === 'intro') return show({ ...res, scene: 'warroom' }, { veil: 'white', veilFrom: 0.95, veilMs: 1100, ms: 0 });
-    if (res.scene === 'return') return show({ path: '/', scene: 'warroom', title: 'Boring' }, { ms: 500 });
+    if (res.scene === 'return') return show({ path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' }, { ms: 500 });
     if (res.then) return show({ ...res, scene: res.then.scene, route: res.then.route, then: null }, { ms: 900 });
   }
   async function tilt(res) {
@@ -493,7 +599,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       // a click on empty space in a project's work goes back to its orbit (Home still goes to the war room)
       win.addEventListener('click', e => { if (!api.home || e.button !== 0) return; const sc = curRes && curRes.scene; if (!PAST.includes(sc)) return; e.preventDefault(); e.stopPropagation(); api.home = home = false; orbit(e.clientX, e.clientY); }, true);
     };
-    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; el.classList.add('show'); const c = e.target.closest && e.target.closest('button,a'); btn = !!c; home = false; word = c ? (c.matches('[data-home]') ? 'Home' : c.matches('[data-mute]') ? '' : 'Open') : ''; }, { passive: true });
+    addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; el.classList.add('show'); const c = e.target.closest && e.target.closest('button,a'); btn = !!c; home = false; word = c ? (c.dataset.word != null ? c.dataset.word : c.matches('[data-home]') ? 'Home' : c.matches('[data-mute]') ? '' : 'Open') : ''; }, { passive: true });
     document.addEventListener('pointerleave', () => el.classList.remove('show'));
     let shown = '';
     function roll(w) { if (w === shown) return; shown = w; lab.classList.add('out'); setTimeout(() => { if (shown === w) { lab.textContent = w; lab.classList.remove('out'); } }, w ? 120 : 0); }
@@ -549,7 +655,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
   })();
 
   /* ---------- start ---------- */
-  const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); MUSIC.boot(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
+  const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); MUSIC.boot(); UI.boot(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
   if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

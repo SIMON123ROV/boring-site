@@ -221,3 +221,4 @@ if __name__ == '__main__':
     if refs: brand(refs)
     else: print('brand: skipped (no tools/brand_refs.json yet)')
     print('built', sorted(os.listdir(SC)))
+    import subprocess, sys as _s; subprocess.check_call([_s.executable, os.path.join(V2, 'tools', 'unreleased.py')])   # nothing unreleased ships

@@ -47,7 +47,7 @@
       if (ready || !AC) return ready;
       try { ctx = new AC(); } catch (_) { return (ready = Promise.resolve()); }
       master = ctx.createGain(); master.gain.value = mode === 2 ? 0 : 1; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; master.connect(comp); comp.connect(ctx.destination); amb = ctx.createGain(); amb.gain.value = mode === 0 ? 1 : 0; amb.connect(master);
-      ready = Promise.all(FILES.map(async n => { for (let k = 0; k < 3 && !buf[n]; k++) { try { const r = await fetch('audio/' + n + '.' + ext); if (!r.ok) throw 0; buf[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (_) { await wait(800 * (k + 1)); } } }));
+      noise(); ready = Promise.all(FILES.map(async n => { for (let k = 0; k < 3 && !buf[n]; k++) { try { const r = await fetch('audio/' + n + '.' + ext); if (!r.ok) throw 0; buf[n] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch (_) { await wait(800 * (k + 1)); } } }));
       document.addEventListener('visibilitychange', () => { if (master) master.gain.setTargetAtTime(document.hidden || mode === 2 ? 0 : 1, ctx.currentTime, 0.25); });
       return ready;
     }
@@ -213,7 +213,12 @@
   for (const f of ['guard2', 'guard3']) { const i = new Image(); i.src = '../seat/img/' + f + '.webp'; }
   // a direct landing in the room never sees the boat, so it never fetches it
   const povReady = ABOUT ? Promise.resolve() : Promise.all([...document.querySelectorAll('#pov img')].map(load));
-  let flyOK = false; const flyReady = povReady.then(() => ABOUT ? [] : Promise.all([...document.querySelectorAll('#fly img')].map(load))).then(() => { flyOK = true; });
+  // then the way in, the glass first: it is what the first cut lands on
+  let flyOK = false, glassUp; const glassReady = new Promise(r => { glassUp = r; });
+  const flyReady = povReady.then(() => {
+    if (ABOUT) return []; const first = ['canopy', 'scr8'].map($).concat([...document.querySelectorAll('#orb img')]), rest = [...document.querySelectorAll('#fly img')].filter(i => !first.includes(i));
+    const a = first.map(load), b = rest.map(load); Promise.all(a).then(glassUp); return Promise.all([...a, ...b]);
+  }).then(() => { flyOK = true; if (!ABOUT) new Image().src = 'img/' + (tall() ? 'room_still_tall' : 'room_still') + '.webp'; });   // and the still, should anyone skip ahead of the live room
 
   /* ----- shots ----- */
   const bg = $('bg'), canopy = $('cock'), cImg = $('canopy'), orb = $('orb'), gate = orb.querySelector('.gate'), flyS = $('fly');
@@ -226,12 +231,46 @@
   let shot = 'pov', step = null, stepT0 = 0, started = false, done = false, skipped = false;
   let mx = 0.5, my = 0.5, smx = 0.5, smy = 0.5;
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; } }, { passive: true });
-  const setShot = n => { shot = n; for (const s of document.querySelectorAll('.shot')) s.classList.toggle('on', s.id === n); requestAnimationFrame(drawSkies); };
+  const setShot = n => { shot = n; flyS.style.visibility = flyS.style.opacity = ''; for (const s of document.querySelectorAll('.shot')) s.classList.toggle('on', s.id === n); requestAnimationFrame(drawSkies); };
   const cls = c => { flyS.classList.remove('sp', 'sun', 'in', 'tun'); if (c) flyS.classList.add(c); };
   const op = (el, v) => { el.style.opacity = v; };
 
+  /* ----- nothing is seen for the first time on a cut. A painting is decoded and put on the graphics card the first time it is
+     drawn, so each one is drawn beforehand at an opacity nobody can see (under one level in 255), one at a time. ----- */
+  const FAINT = 0.003, HID = RM ? [] : ['cy', 'dr', 'dk'].map($); for (const l of HID) for (const c of l.children) c.style.visibility = 'hidden';
+  const bare = l => { for (const c of l.children) c.style.visibility = ''; };
+  const primers = { cy: () => cyL.map((c, i) => () => { put(c, VP.cy, 1.2); c.style.visibility = ''; }),
+    dr: () => [...drL.map(c => () => { put(c, VP.dr, 1.06); c.style.visibility = ''; }), () => { if (LIT()) { hang('dr'); SHAFT.draw({ t: 90, inside: 1, edge: -9, sun: 0, lamp: 0 }); } }],
+    dk: () => [() => { put(dkI, VP.dk, 1.2, -7); dkI.style.filter = 'brightness(0.7)'; bare($('dk')); }] };
+  const queue = []; let primeT = 0;
+  const prime = n => { if (RM) return; primers[n]().forEach((f, i) => queue.push(() => { if (!i) op($(n), FAINT); f(); })); };
+  const primeStep = now => { if (queue.length && now - primeT > 130) { primeT = now; queue.shift()(); } };
+  // the light pass is hung over whichever painting it is lighting
+  function hang(n) { const el = SHAFT.el, over = n === 'dr' ? drL[0] : dkI; if (el.parentNode !== $(n)) { SHAFT.mount($(n), n === 'dr' ? drL[1] : day); el.style.transformOrigin = over.style.transformOrigin; } el.style.transform = over.style.transform; }
+
+  /* ----- how much may go on behind the picture just now: 0 nothing; 1 a little, one small thing to a frame; 2 anything, because
+     nothing on the screen is moving, or the dust covers it. The briefing room gets itself ready by this. ----- */
+  function pace() {
+    if (roomOn || (ABOUT && !started)) return 2; if (!step) return 0; if (RM) return 2;
+    const t = (performance.now() - stepT0) / 1000, u = t / step.d;
+    switch (step.n) {
+      case 'orbit': return t > 0.7 ? 1 : 0;
+      case 'descent': return u > 0.78 ? 2 : 1;
+      case 'canyon': return u < 0.06 ? 2 : u < 0.85 ? 1 : 0;
+      case 'door': return FAST && u < 0.1 ? 2 : 0;
+      case 'deck': return t > step.thud + 0.6 ? 2 : 0;
+    }
+    return 0;
+  }
+  const tick = f => { let d = 0; const g = () => { if (!d) { d = 1; f(); } }; requestAnimationFrame(g); setTimeout(g, 120); };
+  const calm = lvl => new Promise(r => { const go = () => (pace() >= lvl ? r() : tick(go)); tick(go); });
+
   // every beat of the way in. `d` seconds each; `f(u,t)` runs every frame with u = 0..1
   const FAST = SEEN && !RM;   // a second visit gets the good parts: the jump, Quarry, the door, the dark
+  // an upright window sees only the middle of the deck, where the haze would swell as the slab let go of the thinning. There it is
+  // held to these amounts instead (seconds into the shot, thinning), measured so that the air only ever gets darker
+  const THINS = [[0, 0.677], [0.4, 0.739], [0.8, 0.812], [1.2, 0.894], [1.4, 0.936], [1.5, 0.937], [1.6, 0.859], [1.7, 0.772], [1.8, 0.747], [1.9, 0.713], [2, 0.677], [2.2, 0.5], [2.4, 0.25], [2.7, 0]];
+  const THIN = t => { let i = 1; while (i < THINS.length - 1 && THINS[i][0] < t) i++; const [a, x] = THINS[i - 1], [b, y] = THINS[i]; return lerp(x, y, seg(t, a, b)); };
   const mkSteps = () => [
     { n: 'throw', shot: 'pov', d: RM ? 1.6 : FAST ? 1.0 : 1.5, in() {
         $('guard').style.backgroundImage = 'url(../seat/img/guard3.webp)'; SND.play('clack_a', { gain: 0.8, rate: 0.9 }); SND.play('latch', { gain: 0.4, when: 0.05 });
@@ -250,10 +289,10 @@
       }, f() { JUMP.draw('ride', 0); } },
     { n: 'orbit', shot: 'fly', d: RM ? 2.2 : FAST ? 2.4 : 3.8, in() {
         cls('sp'); op($('cy'), 0); op($('dr'), 0); op($('dk'), 0); op($('haze'), 0); op($('dark'), 0); orb.style.opacity = JOK() ? 0 : 1; $('flash').style.opacity = 0;
-        if (window.SHAFT) SHAFT.init({ force: Q.has('fx') });
+        queue.length = 0; if (!FAST) prime('cy'); prime('dr'); prime('dk');   // the canyon while we hang here, the door and the deck after it
         SND.rush(false); SND.loop('cabin', 0.45, 0.2); SND.loop('idle', 0.2, 0.4); if (RM) SND.play('thunk', { gain: 0.5, rate: 0.7 }); else { SND.thump(); shake = 0.6; } RADIO.say('Quarry', 'Door\u2019s open.', 2200);
-      }, f(u, t) {
-        if (JOK()) { JUMP.draw('out', t); op($('pale'), JUMP.pale(t)); orb.style.opacity = seg(t, 0.06, 0.34); } else streaks($('streak2'), RM ? 0 : 1 - ss(seg(t, 0, 0.45)), 29, 0.45);
+      }, f(u, t, now) {
+        if (t > 0.9) primeStep(now); if (JOK()) { JUMP.draw('out', t); op($('pale'), JUMP.pale(t)); orb.style.opacity = seg(t, 0.06, 0.34); } else streaks($('streak2'), RM ? 0 : 1 - ss(seg(t, 0, 0.45)), 29, 0.45);
         const dr = RM ? 1 : ss(seg(t, 0.05, 1.7)), e = RM ? 0 : u;
         orb.style.transform = `translateY(${(1 - dr) * 16 - e * 3}%) scale(${1 + e * 0.06})`;
         gate.style.transform = `translate(${-e * 6}%,${e * 10}%) rotate(${-2 + e * 1.5}deg)`;
@@ -262,9 +301,9 @@
       f(u) { if (RM) return; if (JOK()) JUMP.draw('out', 9); const e = u * u; orb.style.transform = `translateY(${-3 - e * 30}%) scale(${1.06 + e * 1.5})`; gate.style.opacity = 1 - seg(u, 0.2, 0.6); op($('haze'), ss(seg(u, 0.25, 0.95))); } },
     { n: 'canyon', shot: 'fly', d: RM ? 2.2 : 5.2, skip: FAST, in() {
         if (window.JUMP && JUMP.dispose) JUMP.dispose();
-        cls('sun'); orb.style.opacity = 0; op($('cy'), 1); op($('haze'), RM ? 0 : 1); SND.loop('wind', 0.5, 1.5); setTimeout(() => { if (step && step.n === 'canyon') RADIO.say('Quarry', 'Mind the wind.', 2200); }, RM ? 100 : 1100);
-      }, f(u) {
-        const e = RM ? 0.25 : Math.pow(u, 1.7);
+        cls('sun'); orb.style.opacity = 0; bare($('cy')); op($('cy'), 1); op($('haze'), RM ? 0 : 1); SND.loop('wind', 0.5, 1.5); setTimeout(() => { if (step && step.n === 'canyon') RADIO.say('Quarry', 'Mind the wind.', 2200); }, RM ? 100 : 1100);
+      }, f(u, t, now) {
+        if (u > 0.08) primeStep(now); const e = RM ? 0.25 : Math.pow(u, 1.7);
         // dust: thick as we come down into it, thin in the canyon, one gust across the glass before the door
         op($('haze'), RM ? 0 : Math.max((1 - ss(seg(u, 0, 0.3))) * 0.95, 0.05, ss(seg(u, 0.84, 1)) * 0.5));
         const sw = RM ? 0 : Math.sin(u * 7) * 0.5 * (1 - u);   // the wind leaning on us
@@ -273,17 +312,17 @@
       } },
     { n: 'door', shot: 'fly', d: RM ? 2.2 : FAST ? 2.6 : 2.9, in() {
         if (window.JUMP && JUMP.dispose) JUMP.dispose();
-        cls('sun'); orb.style.opacity = 0; op($('dr'), 1); bg.style.rotate = '0deg'; SND.loop('wind', FAST ? 0.4 : 0.55, 0.5);
+        queue.length = 0; cls('sun'); orb.style.opacity = 0; bare($('dr')); op($('dr'), 1); bg.style.rotate = '0deg'; SND.loop('wind', FAST ? 0.4 : 0.55, 0.5);
         if (FAST) { op($('haze'), 1); }
       }, f(u, t) {
         const e = RM ? 0.1 : Math.pow(u, 1.9); op($('cy'), RM ? 0 : 1 - seg(u, 0, 0.16)); if (FAST) op($('haze'), 1 - ss(seg(u, 0, 0.28))); else op($('haze'), RM ? 0 : 0.5 * (1 - ss(seg(u, 0, 0.22))));
         put(drL[0], VP.dr, lerp(1.06, 1.5, e)); put(drL[1], VP.dr, lerp(1.06, 2.35, e), 0, true);
         // the sun goes in past the edge of the slab, over our heads, and dies away in the dust inside
-        if (LIT()) { const el = SHAFT.el; if (el.parentNode !== $('dr')) { SHAFT.mount($('dr'), drL[1]); el.style.transformOrigin = drL[0].style.transformOrigin; } el.style.transform = drL[0].style.transform; SHAFT.draw({ t: (RM ? 1 : t) + 90, inside: 1, edge: -9, near: lerp(1.06, 2.35, e) / lerp(1.06, 1.5, e), sun: 1.08 * (1 - seg(u, 0.8, 1)), lamp: 0 }); }
+        if (LIT()) { hang('dr'); SHAFT.draw({ t: (RM ? 1 : t) + 90, inside: 1, edge: -9, near: lerp(1.06, 2.35, e) / lerp(1.06, 1.5, e), sun: 1.08 * (1 - seg(u, 0.8, 1)), lamp: 0 }); }
         op($('dark'), RM ? 0 : seg(u, 0.8, 1) * 0.55); if (!RM && u > 0.82) cls('in');
       } },
     { n: 'deck', shot: 'fly', d: RM ? 4.2 : FAST ? 4.7 : 5.3, in() {
-        cls('in'); op($('dk'), 1); op($('cy'), 0); orb.style.opacity = 0; op($('haze'), 0); SND.setLoop('wind', 0.16, 0.6); SND.setLoop('idle', 0.16, 1.5);
+        cls('in'); bare($('dk')); op($('dk'), 1); op($('cy'), 0); orb.style.opacity = 0; op($('haze'), 0); SND.setLoop('wind', 0.16, 0.6); SND.setLoop('idle', 0.16, 1.5);
         const at = RM ? 0.2 : 0.5; setTimeout(() => SND.play('door', { gain: 0.95, bed: true }), at * 1000);
         this.thud = at + 2.9; this.hit = false; this.lm = LIT() ? 1 : 0; this.t = 0;
       }, f(u, t) {
@@ -292,8 +331,8 @@
         // the slab rolls across behind us: the daylight narrows, swings over the rails and goes out with it, and the lamps are what is left
         const c = RM ? 1 : seg(t, 0.5, this.thud), cc = c * c * (3 - 2 * c), cl = c * (0.55 + 0.45 * c), lit = LIT();   // cl: the slab itself, slow to start, and still rolling when it seats
         this.lm += ((lit ? 1 : 0) - this.lm) * clamp((t - this.t) * 5); this.t = t; const lm = this.lm;   // if the light pass is dropped halfway the exposure eases over, it does not jump
-        if (lit) { const el = SHAFT.el; if (el.parentNode !== $('dk')) { SHAFT.mount($('dk'), day); el.style.transformOrigin = dkI.style.transformOrigin; } el.style.transform = dkI.style.transform;
-          SHAFT.draw({ t: (RM ? 1 : t) + 157, edge: lerp(-9.8, 5, cl), sun: 1 - seg(c, 0.985, 1), lamp: lerp(0.1, 0.3, cc), clear: tall() ? 0.75 : 0.6, set: 28.5 }); }
+        if (lit) { hang('dk'); const up = tall();
+          SHAFT.draw({ t: (RM ? 1 : t) + 157, edge: lerp(-9.8, 5, cl), sun: 1 - seg(c, 0.985, 1), lamp: lerp(0.1, 0.3, cc), clear: up ? THIN(RM ? 2.7 : t) : 0.6, hold: up ? 1 : 0, set: 28.5 }); }
         { const w = 46 * (1 - cc); day.style.opacity = RM ? 0 : 0.85 * (1 - seg(c, 0.9, 1)) * (1 - lm);
           day.style.background = `linear-gradient(90deg,transparent ${50 - w + 12 * cc - 6}%,rgba(255,206,160,.2) ${50 - w + 12 * cc}%,rgba(255,214,176,.24) ${50 + w + 12 * cc}%,transparent ${50 + w + 12 * cc + 6}%)`; }
         dkI.style.filter = `brightness(${(RM ? 0.66 : lerp(lerp(1.12, 0.7, lm), 0.66, cc)).toFixed(3)})`;
@@ -316,7 +355,7 @@
   function frame(now) {
     smx += (mx - smx) * 0.06; smy += (my - smy) * 0.06; const flick = 0.94 + 0.06 * Math.sin(now * 0.021) * Math.sin(now * 0.0047);
     if (step && !done) {
-      const t = held != null ? held : (now - stepT0) / 1000, u = clamp(t / step.d); step.f && step.f(u, t);
+      const t = held != null ? held : (now - stepT0) / 1000, u = clamp(t / step.d); step.f && step.f(u, t, now);
       if (shot === 'pov') { drawStrip(now, flick); if (!tall()) $('plate1').style.transform = `translate(-50%,-50%) scale(1.012) translate(${(0.5 - smx) * 0.5}%,${(0.5 - smy) * 0.4}%)`; }
       else if (shot === 'fly') { drawTube(now, flick); if (!RM) { bg.style.transform = `translate(${(0.5 - smx) * 1.1}%,${(0.5 - smy) * 0.9}%)`; canopy.style.transform = `scale(1.07) translate(${(smx - 0.5) * 0.5}%,${(smy - 0.5) * 0.4}%)`; } }
       if (u >= 1 && !holding && held == null) nextStep();
@@ -331,7 +370,7 @@
   const putStill = () => { const s = stillSrc(); if (STILL.getAttribute('src') !== s) STILL.src = s; };
   async function goRoom(cut) {
     if (roomOn) return; roomOn = true; done = true; step = null; RADIO.clear();
-    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.JUMP && JUMP.dispose) JUMP.dispose(); if (window.SHAFT) SHAFT.dispose();
+    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.JUMP && JUMP.dispose) JUMP.dispose(); if (window.SHAFT) setTimeout(() => SHAFT.dispose(), 1600);
     try { localStorage.setItem('boring-home', '1'); } catch (_) {}
     // the live room may still be on its way: then the still stands in for it, at once, and is dissolved off when it comes
     const still = ABOUT || (cut && !roomIn), blk = $('cutblk'), room = $('room'); blk.style.transition = 'none'; blk.style.opacity = still ? 0 : 1;
@@ -370,7 +409,7 @@
   }
 
   let held = null;   // for looking at one moment: HOME.hold('deck', 1.9)
-  window.HOME = { B, RM, hold(n, t) { const i = STEPS.findIndex(s => s.n === n); if (i < 0) return false; if (stepI !== i) { stepI = i; step = STEPS[i]; if (step.shot !== shot) setShot(step.shot); step.in && step.in(); } held = t; return true; }, CFG, CARDS, SND, RADIO, tall, clamp, ss, seg, lerp, wait, glow, fit, leave, ENTER,
+  window.HOME = { B, RM, hold(n, t) { const i = STEPS.findIndex(s => s.n === n); if (i < 0) return false; if (stepI !== i) { stepI = i; step = STEPS[i]; if (step.shot !== shot) setShot(step.shot); step.in && step.in(); } held = t; return true; }, CFG, CARDS, SND, RADIO, calm, tall, clamp, ss, seg, lerp, wait, glow, fit, leave, ENTER,
     progress(f) { roomP = f; setNeedle(); }, get roomOn() { return roomOn; }, state: () => ({ shot, step: step && step.n, i: stepI, done, roomOn }) };
 
   /* ----- start ----- */
@@ -381,12 +420,15 @@
       const sl = $('slate'), s = 'QRY-000 \u00b7 \u201cBRIEFING\u201d', w = HERSHEY.width(s, 16); sl.setAttribute('viewBox', `0 0 ${Math.ceil(w + 4)} 20`); sl.firstElementChild.setAttribute('d', HERSHEY.d(s, 2, 2, 16)); $('slatebox').classList.add('on');
       setTimeout(() => $('slatebox').classList.remove('on'), 1000); return goRoom(true);
     }
-    await Promise.race([sr || Promise.resolve(), wait(900)]);
+    // the seat is a still picture until the switch is thrown: whatever has a first time gets it over with here
+    const glass = glassReady.then(() => { if (!step && !RM) { flyS.style.opacity = FAINT; flyS.style.visibility = 'visible'; return wait(180); } });
+    await Promise.race([Promise.all([sr, glass, jumpReady.then(() => window.JUMP && JUMP.warmed), window.SHAFT && SHAFT.warmed]), wait(1000)]);
     await Promise.race([jumpReady, wait(2500)]); if (JOK()) JUMP.mount($('plate1'), 0.5, 0.2, $('plate1').querySelector('img.pl')); drawSkies(); STEPS = mkSteps();
     SND.loop('cabin', 0.45, 0.3); SND.loop('idle', 0.2, 0.5);
     requestAnimationFrame(frame); nextStep();
   }
   addEventListener('message', e => { if (e.data && e.data.bz === 'arrived') arrive(); });
+  if (!ABOUT && window.SHAFT) SHAFT.init({ force: Q.has('fx') });
   drawSkies(); drawNav(0, 0);
   if (ABOUT) { putStill(); (STILL.decode ? STILL.decode().catch(() => {}) : Promise.resolve()).then(() => { B && B.ready(); arrive(); }); }
   else povReady.then(() => { B && B.ready(); arrive(); });

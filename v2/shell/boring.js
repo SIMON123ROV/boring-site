@@ -487,7 +487,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     if (res.scene === 'canopy' && !(res.route && res.route.back)) { const c = canopyFiles(); if (c.still) u = [c.still, c.plate].map(x => baseOf('canopy') + 'scenes/canopy/' + x); }
     else if (res.scene === 'home' && res.route && res.route.enter === 'about') u = [baseOf('home') + 'scenes/home/img/' + (innerHeight > innerWidth * 1.15 ? 'room_still_tall' : 'room_still') + '.webp'];
     if (!u) return false;
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/agk7yrf.css'; document.head.appendChild(l);   // the scene waits for this before it paints
+    if (res.scene === 'home') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/agk7yrf.css'; document.head.appendChild(l); }   // home waits for this before it paints; the canopy asks for it itself, after its first picture
     u.forEach(warm); return true;
   }
   // warm the cache for where a visitor is likely to go next
@@ -499,7 +499,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       if (res.scene === 'title' && curRes === res && !preSeat) { const id = navId; preSeat = { id, p: openScene('seat', {}, id, true).catch(() => null) }; }
       if (res.scene === 'title') { getHTML('seat').catch(() => {}); for (const u of ['img/pov.webp', 'img/est.webp', 'img/quarry.webp', 'img/boat.webp', 'chart.js', 'hershey.js']) warm(BASE + 'scenes/seat/' + u); }
       if (res.scene === 'seat') { if (LIVE.home) getHTML('home').catch(() => {});
-        if (LIVE.canopy) { getHTML('canopy').catch(() => {}); const c = canopyFiles(); for (const u of ['world.js', 'core.js', 'scan.js', 'hershey.js', c.plate, ...c.maps, 'img/giant.webp', c.still]) if (u) warm(BASE_C + 'scenes/canopy/' + u); warm(BASE_C + 'vendor/three/three.module.min.js'); } else getHTML('arrival'); }
+        if (LIVE.canopy) { getHTML('canopy').catch(() => {}); const c = canopyFiles(); for (const u of ['world.js', 'core.js', 'scan.js', c.plate, ...c.maps, 'img/giant.webp', c.still]) if (u) warm(BASE_C + 'scenes/canopy/' + u); warm(BASE_C + 'vendor/three/three.module.min.js'); } else getHTML('arrival'); }
       if (res.scene === 'canopy' && LIVE.landing) getHTML('landing').catch(() => {});
       if (res.scene === 'intro') { getHTML('warroom'); warm(BASE + 'scenes/warroom/w.js'); }
       if (res.scene === 'warroom') getHTML('arrival');

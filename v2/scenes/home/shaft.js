@@ -6,7 +6,7 @@
    stands in front of it. The lamps have a cone each and nothing else glows.
    One pass, 512 x 288 at most, and a one-read resolve. If frames run slow it is dropped, and the painting stands on its own. */
 (() => {
-  const NONE = { ok: false, draw() {}, mount() {}, init: () => Promise.resolve(false), dispose() {} };
+  const NONE = { ok: false, warmed: Promise.resolve(), draw() {}, mount() {}, init: () => Promise.resolve(false), dispose() {} };
   window.SHAFT = NONE;
   const VS = 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;varying vec2 u;
@@ -78,6 +78,15 @@ void main(){
   const get = (src, w, h) => new Promise((res, rej) => { const i = new Image(); let n = 0; i.crossOrigin = 'anonymous';
     i.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, 0, 0, w, h); res(c); };
     i.onerror = () => { if (n++ < 3) setTimeout(() => { i.src = src + '?r=' + n; }, 600 * n); else rej(new Error(src)); }; i.src = src; });
+  // a picture decoded off the main thread, already at the size it is used at
+  async function pic(src, w, h) {
+    if (window.createImageBitmap) for (let n = 0; n < 3; n++) {
+      try { const r = await fetch(src + (n ? '?r=' + n : '')); if (!r.ok) throw 0; return await createImageBitmap(await r.blob(), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); }
+      catch (e) { if (e) break; await new Promise(r => setTimeout(r, 600 * (n + 1))); }   // e: this browser will not make one that way
+    }
+    return get(src, w, h);
+  }
+  const next = () => new Promise(r => { let d = 0; const g = () => { if (!d) { d = 1; r(); } }; requestAnimationFrame(g); setTimeout(g, 120); });
   function tex(src, rep) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); const w = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
   // the doorway as the sun sees it, 20 m x 14 m: open air, with the ironwork the door painting shows hung across it
@@ -96,41 +105,52 @@ void main(){
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; d[i] = v[y * n + x]; d[i + 1] = v[((y + 63 * 17 + 0) % n) * n + ((x + 63 * 37) % n)]; d[i + 3] = 255; }
     return new ImageData(new Uint8ClampedArray(d.buffer), n, n); }
 
-  async function init(o = {}) {
-    if (ok) return true; forced = !!o.force;
+  // Two halves. First the program: built and drawn with once, on blank textures, before anything on screen is moving, because the
+  // first draw is where a graphics driver really compiles. Then the pictures, one to a frame, whenever they arrive.
+  let begun = null, isWarm; const warmed = new Promise(r => { isWarm = r; });
+  const init = (o = {}) => (begun = begun || make(o));
+  async function make(o) {
+    forced = !!o.force;
     try {
       const small = Math.min(innerWidth, innerHeight) < 600; const w = small ? 384 : 512, h = small ? 216 : 288;
-      const im = await Promise.all([get('img/deck_d.webp', 640, 360), get('img/deck.webp', 512, 288), get('img/door_d.webp', 640, 360), get('img/deck_l.webp', 640, 360)]);
+      const im = [pic('img/deck_d.webp', 640, 360), pic('img/deck.webp', 512, 288), pic('img/door_d.webp', 640, 360), pic('img/deck_l.webp', 640, 360)]; im.forEach(p => p.catch(() => {}));
       cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'shaft'; cv.setAttribute('aria-hidden', 'true');
-      gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !forced }); if (!gl) return false;
+      gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: !forced }); if (!gl) { isWarm(); return false; }
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
       pr = gl.createProgram(); const a = sh(gl.VERTEX_SHADER, VS), b = sh(gl.FRAGMENT_SHADER, FS); gl.attachShader(pr, a); gl.attachShader(pr, b); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
-      // let the driver compile on its own time where it can, so nothing on screen waits for it
-      const par = gl.getExtension('KHR_parallel_shader_compile'); if (par) for (let i = 0; i < 100 && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR); i++) await new Promise(r => setTimeout(r, 16));
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(b) || gl.getProgramInfoLog(pr));
       rs = gl.createProgram(); gl.attachShader(rs, a); gl.attachShader(rs, sh(gl.FRAGMENT_SHADER, RS)); gl.bindAttribLocation(rs, 0, 'a'); gl.linkProgram(rs);
+      // let the driver compile on its own time where it can, so nothing on screen waits for it
+      const par = gl.getExtension('KHR_parallel_shader_compile'); if (par) for (let i = 0; i < 100 && gl && !(gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR) && gl.getProgramParameter(rs, par.COMPLETION_STATUS_KHR)); i++) await new Promise(r => setTimeout(r, 16));
+      if (!gl) return false;
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(b) || gl.getProgramInfoLog(pr));
       ft = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ft); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ft, 0);
       gl.useProgram(rs); gl.uniform1i(gl.getUniformLocation(rs, 't'), 5); gl.uniform2f(gl.getUniformLocation(rs, 'o'), 0.5 / w, 0.5 / h);
       gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       for (const n of ['tD', 'tA', 'tG', 'tN', 'tL', 'uT', 'uEdge', 'uSun', 'uLamp', 'uIn', 'uNear', 'uOpen', 'uSet']) U[n] = gl.getUniformLocation(pr, n);
-      tx = { deck: tex(im[0]), art: tex(im[1]), door: tex(im[2]), gate: tex(gate()), n: tex(grain(), true), lit: tex(im[3]) };
-      ['tD', 'tA', 'tG', 'tN', 'tL'].forEach((n, i) => gl.uniform1i(U[n], i)); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tx.art); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tx.gate); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tx.n); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tx.lit); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, ft);
+      ['tD', 'tA', 'tG', 'tN', 'tL'].forEach((n, i) => gl.uniform1i(U[n], i));
+      const blank = tex(new ImageData(1, 1)), bind = () => [tx.art, tx.gate, tx.n, tx.lit, ft].forEach((t, i) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
+      tx = { deck: blank, art: blank, door: blank, gate: tex(gate()), n: tex(grain(), true), lit: blank }; bind();
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); drop(); });
-      ok = SHAFT.ok = true; draw({ t: 0, sun: 0, lamp: 0 }); return true;
-    } catch (e) { console.warn('light', e); return false; }
+      paint({ sun: 1, lamp: 0.2 }); paint({ sun: 1, inside: 1 }); gl.flush(); isWarm();
+      for (const [k, p] of [['deck', im[0]], ['art', im[1]], ['door', im[2]], ['lit', im[3]]]) { const src = await p; await next(); if (!gl) return false; gl.activeTexture(gl.TEXTURE0); tx[k] = tex(src); if (src.close) src.close(); }
+      bind(); paint({ t: 0, sun: 0, lamp: 0 }); gl.flush(); ok = SHAFT.ok = true; return true;
+    } catch (e) { console.warn('light', e); isWarm(); return false; }
   }
   function drop() { ok = SHAFT.ok = false; if (cv) { cv.style.transition = 'opacity .4s'; cv.style.opacity = 0; const c = cv; setTimeout(() => c.remove(), 450); } }
   // put it into a shot, over the painting it lights
   function mount(parent, before) { if (cv) { parent.insertBefore(cv, before || null); last = 0; slow = 0; } }
-  function draw({ t = 0, edge = -9.6, sun = 1, lamp = 0.1, inside = 0, near = 1, clear = 0, set = 3 }) {
-    if (!ok) return;
+  // clear thins the haze of the open door; it lets go as the slab nears half-way, unless hold keeps it to exactly what is asked
+  function paint({ t = 0, edge = -9.6, sun = 1, lamp = 0.1, inside = 0, near = 1, clear = 0, set = 3, hold = 0 }) {
     gl.useProgram(pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, cv.width, cv.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, inside ? tx.door : tx.deck);
-    gl.uniform1f(U.uT, t); gl.uniform1f(U.uEdge, edge); gl.uniform1f(U.uSun, sun); gl.uniform1f(U.uLamp, lamp); gl.uniform1f(U.uIn, inside); gl.uniform1f(U.uNear, near); gl.uniform1f(U.uSet, set); const k = Math.min(1, Math.max(0, (-4.1 - edge) / 3)); gl.uniform1f(U.uOpen, inside ? 0 : clear * k * k * (3 - 2 * k)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(U.uT, t); gl.uniform1f(U.uEdge, edge); gl.uniform1f(U.uSun, sun); gl.uniform1f(U.uLamp, lamp); gl.uniform1f(U.uIn, inside); gl.uniform1f(U.uNear, near); gl.uniform1f(U.uSet, set); const k = hold ? 1 : Math.min(1, Math.max(0, (-4.1 - edge) / 3)); gl.uniform1f(U.uOpen, inside ? 0 : clear * k * k * (3 - 2 * k)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(rs); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function draw(a) {
+    if (!ok) return; paint(a);
     // the guard: a dozen slow frames running and the effect goes, quietly
     const now = performance.now(); if (last) { const dt = now - last; if (dt > 27 && dt < 400) slow++; else slow = Math.max(0, slow - 2); if (slow > 12 && !forced) drop(); } last = now;
   }
-  function dispose() { if (!gl) return; ok = SHAFT.ok = false; try { cv.remove(); const e = gl.getExtension('WEBGL_lose_context'); e && e.loseContext(); } catch (_) {} gl = null; }
-  window.SHAFT = { ok: false, init, mount, draw, dispose, get el() { return cv; } };
+  function dispose() { isWarm(); if (!gl) return; ok = SHAFT.ok = false; try { cv.remove(); const e = gl.getExtension('WEBGL_lose_context'); e && e.loseContext(); } catch (_) {} gl = null; }
+  window.SHAFT = { ok: false, warmed, init, mount, draw, dispose, get el() { return cv; } };
 })();

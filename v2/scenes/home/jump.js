@@ -118,7 +118,7 @@ try {
   J.mount = (parent, x, y, before) => { if (dead) return; fx = x; fy = y; parent.insertBefore(cv, before || null); size(); };
   const set = o => { for (const k in o) SU[k].value = o[k]; };
   // phase 'pre': the sky, still. 'in': t seconds into the stretch and snap. 'ride': in the tunnel. 'out': t seconds after dropping out.
-  J.draw = (phase, t) => {
+  const paint = (phase, t) => {
     if (dead) return; size(); const now = performance.now(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
     let tunA = 0, rad = 9, light = 0; comp.renderOrder = 5;
     if (phase === 'pre') set({ uMode: 0, uS: 0, uSt: 0, uBoost: 0, uTint: 0, uExtra: 0, uGrow: 0, uFlip: 1, uAlpha: 1 });
@@ -138,6 +138,16 @@ try {
     if (comp.visible) { tunM.uniforms.uT.value = tun; tunM.uniforms.uSw.value = tun * 0.3; R.setRenderTarget(rt); R.render(tunScene, ocam); R.setRenderTarget(null); compM.uniforms.uA.value = tunA; compM.uniforms.uRad.value = Math.max(0.001, rad); }
     R.render(scene, ocam);
   };
+  let used = false; J.draw = (phase, t) => { used = true; paint(phase, t); };
+  // every program built and drawn with once, on a two-pixel canvas nobody sees, before the switch is thrown: the first draw is
+  // where a graphics driver really compiles, and it must not happen while the stars are moving
+  J.warmed = (async () => {
+    if (R.extensions.has('KHR_parallel_shader_compile')) {
+      const main = R.compileAsync(scene, ocam); R.setRenderTarget(rt); const tn = R.compileAsync(tunScene, ocam); R.setRenderTarget(null);   // the tunnel is drawn into a small picture, which makes it a different program
+      await Promise.race([Promise.all([main, tn]).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+    }
+    if (dead || used) return; paint('pre', 0); paint('in', T.in + 0.05); paint('ride', 0); paint('out', 0.1); R.getContext().flush(); tun = last = 0;
+  })();
   // how white the snap is at t seconds into 'in', and how pale the drop-out flash at t seconds into 'out' (the page lays these over the glass)
   J.white = t => 0.62 * sm(T.in - 0.03, T.in + 0.015, t) * (1 - sm(T.in + 0.015, T.in + 0.085, t));
   J.pale = t => 0.3 * Math.exp(-Math.pow((t - 0.05) / 0.04, 2));

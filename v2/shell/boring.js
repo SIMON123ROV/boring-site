@@ -95,12 +95,12 @@ body>*:not(.bz-root){display:none!important}
     const inj = `<base href="${BASE}scenes/${scene}/"><script>parent.BORING_INSTALL&&parent.BORING_INSTALL(window)<\/script>`;
     return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, m => m + inj) : inj + src;
   }
-  // the way back, in the page's own ink. The Rovner & Co pages have a quiet link in the top corner already: it reads Index.
+  // the way back, in the page's own ink. The Rovner & Co pages have a quiet link in the top corner already: it reads All work.
   // The CRYO pages get the same thing as the second line of their own header.
   function wayBack(win) {
     const d = win.document, bk = d.querySelector('#bar a.bk'), bar = d.querySelector('header.bar');
-    if (bk) { bk.setAttribute('href', '/'); for (const n of bk.childNodes) if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'Index'; return bk; }
-    if (!bar) return null; const a = d.createElement('a'); a.href = '/'; a.textContent = '\u2190 Index'; a.className = 'b-ix';
+    if (bk) { bk.setAttribute('href', '/'); for (const n of bk.childNodes) if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'All work'; return bk; }
+    if (!bar) return null; const a = d.createElement('a'); a.href = '/'; a.textContent = '\u2190 All work'; a.className = 'b-ix';
     const c = d.createElement('style'); c.textContent = '.b-ix{position:absolute;left:var(--m);top:28px;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .3s}.b-ix::after{content:"";position:absolute;inset:-2px -14px -14px -14px}.b-ix:hover,.b-ix:focus-visible{background-size:100% 1px}'; d.head.appendChild(c); bar.appendChild(a); return a;
   }
   // what every piece gets: window.BORING, and the few fixes a page needs to live in a frame on another origin

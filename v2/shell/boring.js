@@ -501,10 +501,10 @@ ${r('/', 'The title film, the tilt down to Brass Two over Quarry, the cut inside
 ${r('/?old=opening', 'OLD opening: canyon launch, climb to orbit, lightspeed, then the old war room', ['old', 'scroll'], 'Kept for reference. Replaced by the title film and the navigator\u2019s seat.')}
 ${r('/?old=warroom', 'OLD war room: the star chart on the war-room screen', ['old'], 'Kept for reference. Replaced by the navigator\u2019s seat.')}
 ${r('/cryo', 'Through the canopy: the drop-out over CRYO\u2019s ice moon from the navigator\u2019s seat, four sites tagged on the ice', ['real'], 'Pick a site to go down. The first time down to each site its landing shot plays, then the work; after that, straight to the work.')}
-${r('/cryo/logo', 'CRYO logo: the logo viewer, inside the work frame', ['real'], 'Reached from the canopy by the approach-beacon landing shot. The unreleased label and tray are not shown.')}
+${r('/cryo/logo', 'CRYO logo: the logo viewer, inside the work frame', ['real'], 'Reached from the canopy by the approach-beacon landing shot.')}
 ${r('/cryo/3d', 'CRYO 3D: the shield-generator landing shot, then the viewer', ['landing real', 'viewer coming'], '')}
 ${r('/cryo/web', 'CRYO web: the relay-bunker landing shot, then the viewer', ['landing real', 'viewer coming'], '')}
-${r('/cryo/brand', 'CRYO brand: the supply-depot landing shot, then the brand system viewer, inside the work frame', ['real'], 'The tray dieline and the label and carton applications are not shown (unreleased).')}
+${r('/cryo/brand', 'CRYO brand: the supply-depot landing shot, then the brand system viewer, inside the work frame', ['real'], '')}
 ${r('/rovner-co', 'OLD (still in use) Rovner \u0026 Co arrival: the same moon, turned and toned', ['old'], 'Plain tags (WEBSITE, DESIGN SYSTEM, LOGO, ILLUSTRATION, ALPHABET). A tag cuts straight to its viewer in the work frame. Not yet replaced by a canopy of its own.')}
 ${r('/rovner-co/alphabet', 'Rovner & Co alphabet viewer', ['real'], '')}
 ${r('/rovner-co/logo', 'Rovner & Co logo viewer', ['real'], '')}

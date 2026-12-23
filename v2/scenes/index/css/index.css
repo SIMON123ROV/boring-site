@@ -1,0 +1,116 @@
+/* Boring: the index. Black ground, white type, the crawl's yellow as the only accent.
+   Lines: Neue Haas Grotesk Display Pro 95 Black. Small text: News Gothic Std. Both from the Adobe kit agk7yrf. */
+:root{--k:#000;--w:#fff;--y:#FFCE40;--mut:rgba(255,255,255,.52);--hair:rgba(255,255,255,.16);--cream:#f5efe6;
+  --fs:7.4vw;--pad:clamp(16px,2.2vw,40px);  /* --fs is set by fit() in index.js */
+ 
+  --d:"neue-haas-grotesk-display","Helvetica Neue","Arial Black",Arial,sans-serif;
+  --s:"news-gothic-std","News Gothic MT","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif;
+  --out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}
+html{background:var(--k);color:var(--w);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;font:400 13px/1.35 var(--s);letter-spacing:.06em;text-transform:uppercase;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* everything is simply there unless the page arrives out of the jump (html.in): black, then it sets in (html.set) */
+.in .fade,.in .row .sm,.in .inl{opacity:0}
+.in .row::before{transform:scaleX(0)}
+.in .row .m>span{transform:translateY(112%)}
+.in.set .fade,.in.set .row .sm,.in.set .inl{opacity:1;transition:opacity .45s ease .5s}
+.in.set .row::before{transform:none;transition:transform .8s var(--out)}
+.in.set .row .m>span{transform:none;transition:transform .75s var(--out)}
+
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:var(--pad) var(--pad) 0}
+.top .lg{display:block;width:clamp(74px,7.2vw,104px)}
+.top .lg svg{display:block;width:100%;height:auto;fill:var(--w)}
+.top .r{color:var(--mut);text-align:right}
+
+main{flex:1;display:flex;flex-direction:column;padding:clamp(20px,4.4vh,56px) var(--pad) 0}
+/* rows share the height of the screen; type is as large as the longest line and the window allow */
+.row{position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:10px 0 calc(var(--fs)*.07);transition:opacity .3s ease}
+.row::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--hair);transform-origin:0 50%}
+.sm{display:flex;gap:14px;color:var(--mut);transition:color .25s}
+.sm .go{margin-left:auto;color:var(--y);opacity:0;transform:translateX(-8px);transition:opacity .25s,transform .45s var(--out)}
+.row .t{display:block;width:max-content;font:900 var(--fs)/.86 var(--d);letter-spacing:-.012em;white-space:nowrap;transition:transform .45s var(--out)}
+.row .m{display:block;overflow:hidden;padding:.05em .03em .02em 0}
+.row .m>span{display:block}
+.row .cl{color:#6a6a6a;transition:color .25s}
+/* the line you came back from */
+.row.was .no{color:var(--y)}
+.row.was .no::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--y);margin-left:8px;vertical-align:1px}
+.inl{display:none}
+a.row:focus-visible{outline:1px solid var(--y);outline-offset:4px}
+@media (hover:hover) and (pointer:fine){
+  .list.hot .row{opacity:.2}
+  .list.hot .row.act{opacity:1}
+  .row.act .t{transform:translateX(.1em)}
+  .row.act .cl,.row.act .sm{color:var(--w)}
+  .row.act .no{color:var(--y)}
+  .row.act .go{opacity:1;transform:none}
+}
+
+footer{display:flex;justify-content:space-between;gap:20px;padding:clamp(14px,2.6vh,28px) var(--pad) clamp(14px,2.2vh,28px);color:var(--mut)}
+footer p{margin:0;max-width:34em;color:var(--w)}
+
+/* the preview that follows the cursor */
+#fl{position:fixed;left:0;top:0;width:clamp(260px,25vw,400px);aspect-ratio:4/5;z-index:20;pointer-events:none;transform:translate3d(-999px,0,0);will-change:transform}
+#fl .sc{position:absolute;inset:0;transform:scale(0);transition:transform .45s var(--io);overflow:hidden}
+#fl.show .sc{transform:scale(1)}
+#fl .reel{position:absolute;inset:0;transition:transform .55s var(--io)}
+#fl .pv{position:absolute;left:0;width:100%;height:100%}
+#vw{position:fixed;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;z-index:21;pointer-events:none;transform:translate3d(-999px,0,0)}
+#vw span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--y);color:#000;font-weight:700;font-size:12px;letter-spacing:.08em;transform:scale(0);transition:transform .4s var(--io)}
+#vw.show span{transform:scale(1)}
+.touch #fl,.touch #vw{display:none}
+
+/* preview contents: real material from each work page */
+.pv{overflow:hidden}
+.pv-a,.pv-r{background:var(--cream)}
+.pv-a img{position:absolute;left:50%;top:50%;width:70%;height:70%;object-fit:contain;transform:translate(-50%,-50%);opacity:0}
+.pv-a img.cur{opacity:1}
+.pv-r,.pv-c{display:grid;place-items:center}
+.pv-r svg{width:76%;height:auto;overflow:visible}
+.pv-r .k{fill:#231f20}.pv-r .a,.pv-r .rl{fill:#be3426}
+.pv-r .gl{opacity:0;transform:translateY(3px)}
+.pv-r .ll,.pv-r .lr{transform:scaleX(0);transform-box:fill-box}
+.pv-r .ll{transform-origin:100% 50%}.pv-r .lr{transform-origin:0 50%}
+.pv-r .dm{transform:scale(0);transform-box:fill-box;transform-origin:center}
+.pv-r.on .gl{animation:rise .6s var(--out) forwards;animation-delay:calc(var(--i)*35ms)}
+.pv-r.on .ll,.pv-r.on .lr{animation:draw .85s var(--out) .45s forwards}
+.pv-r.on .dm{animation:pop .5s var(--out) .4s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+@keyframes draw{to{transform:scaleX(1)}}
+@keyframes pop{to{transform:scale(1)}}
+.pv-c{background:#fff}
+.pv-c img{width:62%;height:auto;clip-path:inset(0 100% 0 0)}
+.pv-c.on img{animation:wipe .95s var(--io) .1s forwards}
+@keyframes wipe{to{clip-path:inset(0 -2% 0 0)}}
+.pv-b{background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.pv-b .lab{position:absolute;left:0;top:13%;height:60%;width:auto;max-width:none;transform:translateX(6%)}
+.pv-b.on .lab{animation:pan 9s linear .2s infinite alternate}
+@keyframes pan{to{transform:translateX(var(--pan,-50%))}}
+.pv-b .ch{position:absolute;left:1px;right:1px;bottom:1px;height:13%;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.18)}
+.pv-b .ch i{display:block;transform:scaleY(0);transform-origin:50% 100%}
+.pv-b.on .ch i{animation:up .6s var(--out) forwards;animation-delay:calc(var(--i)*70ms + .15s)}
+@keyframes up{to{transform:none}}
+
+/* touch: no hover, so each line carries its preview. The slot has the preview's own ground from the first paint, so it is never a gap */
+.g-a,.g-r{background:var(--cream)}.g-c{background:#fff}.g-img{background:#1a1a1a}
+.g-b{background:linear-gradient(90deg,#000 25%,#fff 0 50%,#FFDD00 0 75%,#FD0000 0) 0 100%/100% 13% no-repeat #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.pv-img img{width:100%;height:100%;object-fit:cover;display:block}
+.touch .inl{display:block;position:relative;aspect-ratio:5/4;overflow:hidden;margin-top:calc(var(--fs)*.16)}
+.touch .inl .pv{position:absolute;inset:0}
+.touch .inl::after{content:"View";position:absolute;right:10px;bottom:10px;background:var(--y);color:#000;font-weight:700;font-size:11px;padding:7px 11px 6px;letter-spacing:.08em}
+.touch .inl.g-b::after{bottom:calc(13% + 10px)}
+@media (max-width:720px){
+  :root{--fs:13.4vw}
+  .row{padding:12px 0 34px}
+  .row .cl{display:block}
+  .row .m>span{padding-bottom:.02em}
+  .sm .go{display:none}
+  footer{flex-direction:column;gap:8px;padding-top:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .pv-r .gl{opacity:1;transform:none}.pv-r .ll,.pv-r .lr,.pv-r .dm{transform:none}.pv-c img{clip-path:none}.pv-b .ch i{transform:none}
+}

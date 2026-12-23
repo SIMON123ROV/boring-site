@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/three/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/three/libs/meshopt_decoder.module.js';
 
-const H = window.HOME, { RM, SND, RADIO, CARDS, clamp, ss, seg, lerp, glow, fit } = H;
+const H = window.HOME, { RM, SND, RADIO, CARDS, calm, wait, clamp, ss, seg, lerp, glow, fit } = H;
 const $ = id => document.getElementById(id);
 const cv = document.querySelector('#room canvas.gl');
 const ROOM = (window.ROOM = { ok: false, start() {} });
@@ -30,13 +30,25 @@ async function init() {
   /* ----- load: geometry, then a baked picture of the light for every object ----- */
   let got = 0; const total = NAMES.length * 2 + 2; const tick = () => H.progress(++got / total);
   const tl = new THREE.TextureLoader();
-  const tex = u => new Promise(res => { let n = 0; const go = () => tl.load(u, t => { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (/console|steel|plinth|rock|props/.test(u)) t.anisotropy = 4; else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } tick(); res(t); }, undefined, () => { if (n++ < 3) setTimeout(go, 700 * n); else { tick(); res(null); } }); go(); });
+  const dress = (t, u) => { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (/console|steel|plinth|rock|props/.test(u)) t.anisotropy = 4; else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
+  // decoded off the main thread and handed over as pixels, so putting one on the graphics card is only a copy
+  const RAW = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const tex = async u => {
+    if (window.createImageBitmap) for (let n = 0; n < 3; n++) {
+      try { const r = await fetch(u + (n ? '?r=' + n : ''), { priority: 'low' }); if (!r.ok) throw 0; const bm = await createImageBitmap(await r.blob(), RAW), t = dress(new THREE.Texture(bm), u); t.needsUpdate = true; tick(); return t; }
+      catch (e) { if (e) break; await wait(700 * (n + 1)); }   // e: this browser will not make one that way; the old road still works
+    }
+    return new Promise(res => { let n = 0; const go = () => tl.load(u, t => { dress(t, u); tick(); res(t); }, undefined, () => { if (n++ < 3) setTimeout(go, 700 * n); else { tick(); res(null); } }); go(); });
+  };
   const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
-  const glP = new Promise((res, rej) => { let n = 0; const go = () => ld.load('room/room.glb', g => { tick(); res(g); }, undefined, e => { if (n++ < 3) setTimeout(go, 800 * n); else rej(e); }); go(); });
+  const glP = (async () => {
+    let buf = null; for (let n = 0; !buf; n++) { try { const r = await fetch('room/room.glb' + (n ? '?r=' + n : ''), { priority: 'low' }); if (!r.ok) throw new Error('room.glb ' + r.status); buf = await r.arrayBuffer(); } catch (e) { if (n > 2) throw e; await wait(800 * (n + 1)); } }
+    tick(); await calm(1); return new Promise((res, rej) => ld.parse(buf, 'room/', res, rej));   // unpacked when the picture can spare the time
+  })();
   const T = {}; const jobs = [];
   for (const n of NAMES) { jobs.push(tex(`room/t/${n}.webp`).then(t => { T[n] = t; })); jobs.push(tex(`room/t/${n}_g.webp`).then(t => { T[n + '_g'] = t; })); }
   jobs.push(tex('room/t/shell_rock_a.webp').then(t => { T.rock_a = t; }));
-  const [gl] = await Promise.all([glP, ...jobs]);
+  const [gl] = await Promise.all([glP, ...jobs]); await calm(1);
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
   const mat = n => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tBase: { value: T[n] || black }, tGlow: { value: T[n + '_g'] || black }, ...U },
@@ -77,11 +89,11 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
     const o = new THREE.Mesh(shadeG, shadeO), i = new THREE.Mesh(shadeG, shadeI); for (const m of [o, i]) { m.position.set(X, 4.52, -0.6); scene.add(m); }   // an enamel shade, as the lamps on the deck have
     scene.add(c); cones.push(c);
   }
-  let crt = null; const desks = [];
+  let crt = null;
   gl.scene.traverse(o => { if (!o.isMesh) return; const n = NAMES.includes(o.name) || o.name === 'crt_screen' ? o.name : (o.parent && o.parent.name) || o.name;
     if (n === 'crt_screen') { crt = o; return; }
     if (n === 'shell_rock') { const g = o.geometry, lm = g.attributes.uv1 || g.attributes.uv2; if (lm) { g.setAttribute('aLm', lm); o.material = rockMat(); } else o.material = mat(n); }
-    else if (NAMES.includes(n)) { o.material = mat(n); if (n.startsWith('console')) desks.push(o); } else o.visible = false; });
+    else if (NAMES.includes(n)) o.material = mat(n); else o.visible = false; });
   scene.add(gl.scene); scene.updateMatrixWorld(true);
   if (!crt) throw new Error('no screen');
 
@@ -159,8 +171,8 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
   let hint = 0;
 
   /* ----- things on the desks: a lamp for each way out, a selector, the briefing sheet ----- */
-  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
-  const drop = (X, Z) => { ray.set(new THREE.Vector3(X, 3, Z), down); const h = ray.intersectObjects(desks, false)[0]; return h ? { p: h.point.clone(), n: h.face.normal.clone().transformDirection(h.object.matrixWorld) } : { p: new THREE.Vector3(X, 1.0, Z), n: new THREE.Vector3(0, 1, 0) }; };
+  // the desk tops are flat, at one height (measured on the model once: finding it by ray through 48,000 triangles held up a frame)
+  const DESK = 1.1287, drop = (X, Z) => ({ p: new THREE.Vector3(X, DESK, Z), n: new THREE.Vector3(0, 1, 0) });
   const gtex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,224,160,1)'); r.addColorStop(0.25, 'rgba(255,200,110,.55)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const HOTS = {};
   for (const c of cones) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 })); s.scale.setScalar(0.95); s.position.set(c.position.x, 4.4, -0.45); s.renderOrder = 4; scene.add(s); }
@@ -191,7 +203,6 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
       upd(l) { dots.forEach((d, i) => { const on = i === SND.mode; d.material.color.setRGB(on ? 0.45 + 0.55 * l : 0.2 + 0.16 * l, on ? 0.36 + 0.48 * l : 0.16 + 0.12 * l, on ? 0.18 + 0.36 * l : 0.1 + 0.06 * l); halo.position.copy(dots[SND.mode].position); halo.position.z = 0.02; }); halo.material.opacity = 0.25 + 0.5 * (l - 0.4); cap.material.color.setScalar(1).multiply(new THREE.Color(0x7b684f)).multiplyScalar(0.8 + 0.4 * l); } };
   }
   // the sheet: paper on a board, pinned up beside the screen (above it on a phone, where the wall beside is out of frame)
-  const walls = []; gl.scene.traverse(o => { if (o.isMesh && /shell_/.test(o.name)) walls.push(o); });
   let placeSheet;
   {
     const c = document.createElement('canvas'); c.width = 128; c.height = 176; const g = c.getContext('2d'); g.fillStyle = '#8f8876'; g.fillRect(0, 0, 128, 176); g.fillStyle = 'rgba(27,26,23,.6)'; g.fillRect(14, 20, 46, 9); g.fillStyle = 'rgba(27,26,23,.36)'; for (let i = 0; i < 9; i++) g.fillRect(14, 44 + i * 13, i % 4 === 3 ? 62 : 100, 3); g.fillStyle = '#3d3a35'; g.fillRect(48, 0, 32, 9);
@@ -199,7 +210,7 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
     const back = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.66), new THREE.MeshBasicMaterial({ color: 0x14120f })); m.rotation.z = back.rotation.z = -0.035; scene.add(m, back);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); halo.scale.setScalar(0.9); scene.add(halo);
     HOTS.sheet = { el: $('h-sheet'), jewel: m, halo, lvl: 0.5, want: 0.5, at: new THREE.Vector3(), paper: true };
-    placeSheet = tl => { const X = tl ? -1.45 : -3.2, Y = tl ? 4.05 : 2.3; ray.set(new THREE.Vector3(X, Y, 0), new THREE.Vector3(0, 0, -1)); const hit = ray.intersectObjects(walls, false)[0], z = (hit ? hit.point.z : -3.7) + 0.16;
+    placeSheet = tl => { const X = tl ? -1.45 : -3.2, Y = tl ? 4.05 : 2.3, z = tl ? -3.83 : -3.798;   // just proud of the rock there
       m.position.set(X, Y, z); back.position.set(X, Y + 0.02, z - 0.012); halo.position.set(X, Y, z + 0.05); HOTS.sheet.at.copy(m.position); };
     placeSheet(false);
   }
@@ -252,9 +263,10 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
     const zw = Math.min(5.2, SCR.z + dist(tl ? 0.66 : 0.345)), zr = Math.min(zw, SCR.z + dist(tl ? 0.96 : 0.6));
     return tl ? { fov, a: [0, 2.7, zw, 0, 2.5, SCR.z], b: [0, 2.42, zr, 0, 2.5, SCR.z] } : { fov, a: [0, 1.75, zw, 0, 2.42, SCR.z], b: [0, 2.02, zr, 0, 2.06, SCR.z] };
   }
+  let sized = '';
   function fitCam() {
     const r = cv.getBoundingClientRect(); W = Math.max(2, r.width); Hh = Math.max(2, r.height); const a = W / Hh, tl = a < 0.87;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, Hh, false);
+    const pr = Math.min(devicePixelRatio || 1, 2), k = [W, Hh, pr].join(); if (k !== sized) { sized = k; renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); }   // only when it has changed: it throws the picture away
     pose = poseFor(a); cam.aspect = a; cam.fov = pose.fov; cam.updateProjectionMatrix();
     // the still's camera, cropped to this window the way object-fit: cover crops the still
     const sa = tl ? 390 / 844 : 16 / 9; spose = poseFor(sa); if (a > sa) spose.fov = 2 * Math.atan(Math.tan(spose.fov * Math.PI / 360) * sa / a) * 180 / Math.PI;
@@ -297,6 +309,24 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
     renderer.render(scene, cam);
   }
   ROOM.start = (o = {}) => { if (running) return; running = true; fromStill = !!o.fromStill; instant = !!o.instant || fromStill; T0 = performance.now(); fitCam(); requestAnimationFrame(frame); };
-  ROOM.dbg = { k: null, ev: null, cam, scene, desks, drop, HOTS, setCard, get card() { return card; }, renderer };
+  ROOM.dbg = { k: null, ev: null, cam, scene, drop, HOTS, setCard, get card() { return card; }, renderer };
+
+  /* ----- getting ready, out of sight. The first time a graphics driver sees a program, a texture or a shape it stops to think, and
+     all of it on one cut is a dropped fifth of a second. So everything is built, sent and drawn once beforehand, a piece to a frame,
+     in moments the way in leaves free (HOME.calm). Only then is the room called ready. ----- */
+  await calm(1); if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), wait(4000)]);   // where a driver cannot do that on the side, they are built below, one to a frame
+  const pics = new Set(), kinds = new Map(), flush = () => renderer.getContext().flush();
+  scene.traverse(o => {
+    const m = o.material, g = o.geometry; if (!m || !g) return;
+    for (const t of [m.map, ...Object.values(m.uniforms || {}).map(q => q.value)]) if (t && t.isTexture && t !== stex) pics.add(t);
+    const k = [m.type, (m.fragmentShader || '').length, m.side, !!m.map, m.transparent, m.blending, m.depthWrite, ...Object.entries(g.attributes).map(([n, q]) => n + q.itemSize + q.array.constructor.name + q.normalized)].join(); (kinds.get(k) || kinds.set(k, []).get(k)).push(o);
+  });
+  for (const t of pics) { await calm(1); renderer.initTexture(t); flush(); if (t.image && t.image.close) t.image.close(); }
+  const eye = cam.clone(); eye.layers.set(1);
+  const once = list => { const f = list.map(o => o.frustumCulled); for (const o of list) { o.layers.enable(1); o.frustumCulled = false; } renderer.render(scene, eye); list.forEach((o, i) => { o.layers.disable(1); o.frustumCulled = f[i]; }); flush(); };
+  for (const l of kinds.values()) { await calm(2); once([l[0]]); }                                   // one of each kind: one new program to a frame
+  for (const l of kinds.values()) for (const o of l.slice(1)) if (o.geometry.attributes.position.count > 900) { await calm(1); once([o]); }   // then the big shapes
+  await calm(2); once([...kinds.values()].flat());
+  await calm(2); card = 0; cardT = performance.now() - 1e5; whole = true; paint(performance.now()); renderer.render(scene, cam); flush(); cardT = -1; whole = false; crtKey = '';   // and the screen, with a full card on it
   ROOM.ok = true; ready();
 }

@@ -170,7 +170,8 @@ canvas.sky{background:var(--void)}
   /* ----- sound: recordings and a little synthesis, through one selector: ALL, RADIO, SILENCE ----- */
   const SND = (() => {
     const MODES = ['all', 'radio', 'silence']; let mode = 0; try { mode = Math.max(0, MODES.indexOf(localStorage.getItem('boring-sound') || 'all')); } catch (_) {} if (B && B.muted) mode = 2; else if (mode === 2 && B && B.mute) B.mute(true);
-    const LVL = 0.6;   // the cabin and the instruments sit under the music
+    let LVL = 0.6;   // outside, our own sound sits under the score; full() on the cut, where the score stops
+    const full = () => { LVL = 1; if (master && mode !== 2) master.gain.setTargetAtTime(1, ctx.currentTime, 0.02); };
     let ctx = null, master = null, amb = null, buf = {}, loops = {}, ready = null;
     const AC = window.AudioContext || window.webkitAudioContext;
     const ext = (() => { try { return new Audio().canPlayType('audio/ogg; codecs=vorbis') ? 'ogg' : 'mp3'; } catch (_) { return 'mp3'; } })();
@@ -211,9 +212,9 @@ canvas.sky{background:var(--void)}
     }
     function paper() { if (!ctx) return; wake(); const t = ctx.currentTime, s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise(); bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(5200, t + 0.26); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3); s.connect(bp); bp.connect(g); g.connect(master); s.start(t, Math.random(), 0.35); }
     function spool() { if (!ctx || !buf.spool) return; wake(); const t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); s.buffer = buf.spool; s.loop = true; s.playbackRate.setValueAtTime(0.5, t); s.playbackRate.exponentialRampToValueAtTime(1.9, t + 3.6); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(2400, t + 3.4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 2.8); s.connect(lp); lp.connect(g); g.connect(amb); s.start(t); loops.spool = { s, g }; }
-    function setMode(m) { mode = m; try { localStorage.setItem('boring-sound', MODES[m]); } catch (_) {} if (master) { master.gain.setTargetAtTime(m === 2 ? 0 : LVL, ctx.currentTime, 0.05); amb.gain.setTargetAtTime(m === 0 ? 1 : 0, ctx.currentTime, 0.12); } if (B && B.mute) B.mute(m === 2); if (B && B.music) B.music(m === 0); }
+    function setMode(m) { mode = m; try { localStorage.setItem('boring-sound', MODES[m]); } catch (_) {} if (master) { master.gain.setTargetAtTime(m === 2 ? 0 : LVL, ctx.currentTime, 0.05); amb.gain.setTargetAtTime(m === 0 ? 1 : 0, ctx.currentTime, 0.12); } if (B && B.mute) B.mute(m === 2); }
     function fadeAll(d = 0.6) { if (master) master.gain.setTargetAtTime(0, ctx.currentTime, d / 3); }
-    return { init, play, loop, setLoop, stopLoop, squelch, whine, paper, spool, setMode, fadeAll, get mode() { return mode; }, MODES };
+    return { init, play, loop, setLoop, stopLoop, squelch, whine, paper, spool, setMode, full, fadeAll, get mode() { return mode; }, MODES };
   })();
 
   /* ----- the radio strip: the only place guidance lives, and only as dialogue ----- */
@@ -350,7 +351,7 @@ canvas.sky{background:var(--void)}
 
   /* ----- the cut inside, the push, the display taking power ----- */
   async function goInside() {
-    if (shot !== 'ext') return; setShot('est'); B && B.cut && B.cut();
+    if (shot !== 'ext') return; setShot('est'); B && B.cut && B.cut(); SND.full();
     SND.stopLoop('idle', 0.25); SND.loop('cabin', 0.5, 0.15); SND.loop('idle', 0.16, 0.3);
     if (skipped || RM) { await wait(RM ? 900 : 0); return goSeat(); }
     setTimeout(() => { if (shot === 'est') { SND.play('tick_a', { gain: 0.6 }); SND.play('tick_a', { gain: 0.5, when: 0.16, rate: 0.9 }); } }, 1250);
@@ -401,7 +402,6 @@ canvas.sky{background:var(--void)}
   /* ----- start: the shell has slid us up under the crawl (or opened us straight) ----- */
   async function arrive(opts = {}) {
     if (arrived) return; arrived = true; T0 = performance.now(); film.classList.remove('pre');
-    if (B && B.music && SND.mode !== 0) B.music(false);   // the selector was left off ALL last time
     if (opts.direct) { skipped = true; SND.init(); return goInside(); }
     const sr = SND.init(); await Promise.race([sr || Promise.resolve(), wait(1200)]); SND.loop('idle', 0.5, 2.2);
     sr && sr.then(() => { if (shot === 'ext') SND.loop('idle', 0.5, 1); else { SND.loop('cabin', 0.5, 0.6); SND.loop('idle', 0.16, 0.6); } });

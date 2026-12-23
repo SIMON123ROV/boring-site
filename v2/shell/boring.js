@@ -68,14 +68,14 @@ body>*:not(.bz-root){display:none!important}
 .bz-veil.white{background:#e9f1ff}.bz-veil.red{background:rgba(255,120,80,.55)}
 .bz-chrome{display:none!important}
 /* ---- the work frame: a hairline slate round the work; the work itself is never treated ---- */
-.bz-root{--st:30px;--sb:40px;--sx:8px;--ph:#ff5a26}
+.bz-root{--st:30px;--sb:32px;--sx:8px;--ph:#ff5a26}
 .bz-frame.in{left:var(--sx);top:var(--st);width:calc(100% - 2*var(--sx));height:calc(100% - var(--st) - var(--sb));outline:1px solid rgba(255,90,38,.42);outline-offset:0}
 .bz-ui{position:absolute;inset:0;z-index:5;pointer-events:none}
 .bz-ui>*{position:absolute;pointer-events:auto}
 .bz-ui svg.bz-hz{display:block;overflow:visible;max-width:none!important;flex:none}.bz-ui .bz-lb{flex:none;display:block}.bz-ui *{box-sizing:border-box}.bz-ui svg.bz-hz path{fill:none;stroke:var(--ph);stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(255,90,38,.55))}
 .bz-cat,.bz-reel{pointer-events:none!important;opacity:.9}
 .bz-cat{left:calc(var(--sx) + 4px);top:calc((var(--st) - 10px)/2)}
-.bz-reel{left:50%;bottom:calc((var(--sb) - 10px)/2);transform:translateX(-50%)}
+.bz-reel{right:calc(var(--sx) + 4px);bottom:calc((var(--sb) - 10px)/2)}
 /* instruments: small worn console parts, never web buttons */
 .bz-ins{appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;height:30px;outline:0}
 .bz-ins:focus-visible{box-shadow:0 0 0 1px var(--ph),0 0 10px rgba(255,90,38,.6)}
@@ -95,19 +95,11 @@ body>*:not(.bz-root){display:none!important}
 .bz-sel .bz-kn::after{content:"";position:absolute;left:50%;top:1px;width:2px;height:7px;margin-left:-1px;background:#e9e2d3;border-radius:1px}
 .bz-sel[data-p="0"] .bz-kn{transform:rotate(-52deg)}.bz-sel[data-p="2"] .bz-kn{transform:rotate(52deg)}
 .bz-ins:hover .bz-plate{filter:brightness(1.25)}
-/* the radio: a slot in the frame that the Spotify player sits in; it opens when touched */
-.bz-radio{width:126px;height:38px;border-radius:4px;background:linear-gradient(#34352f,#1c1d19);border:1px solid #101010;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 1px 3px rgba(0,0,0,.8);transition:width .22s steps(4),height .22s steps(4)}
-.bz-radio .bz-slot{position:absolute;left:4px;top:3px;right:4px;bottom:3px;border-radius:3px;background:#050505;box-shadow:inset 0 2px 4px #000,inset 0 0 0 1px #000;overflow:hidden}
-.bz-radio .bz-sp{position:absolute;left:0;top:0;width:300px;height:80px;border-radius:12px;overflow:hidden;transform-origin:0 0;transform:scale(.3934);filter:saturate(.55) brightness(.8);transition:transform .22s steps(4),filter .2s}
-.bz-radio .bz-tap{position:absolute;inset:0;border:0;padding:0;background:none;cursor:pointer;appearance:none;-webkit-appearance:none}
-.bz-radio.open{width:308px;height:86px}.bz-radio.open .bz-sp{transform:none;filter:none}.bz-radio.open .bz-tap{display:none}
 /* where things sit, by kind of scene */
 .bz-root[data-ui=slate] .bz-recall{left:calc(var(--sx) + 2px);bottom:calc((var(--sb) - 30px)/2)}
 .bz-root[data-ui=slate] .bz-orbit{left:calc(var(--sx) + 118px);bottom:calc((var(--sb) - 30px)/2)}
 .bz-root[data-ui=slate] .bz-sel{right:calc(var(--sx) + 2px);top:calc((var(--st) - 30px)/2)}
-.bz-root[data-ui=slate] .bz-radio{right:var(--sx);bottom:1px}
 .bz-root[data-ui=float] .bz-recall{left:12px;top:10px}.bz-root[data-ui=float] .bz-sel{left:140px;top:10px}.bz-root[data-ui=float] .bz-orbit{left:250px;top:10px}
-.bz-root[data-ui=float] .bz-radio,.bz-root[data-ui=seat] .bz-radio{right:10px;bottom:10px}
 .bz-root[data-ui=float] .bz-cat,.bz-root[data-ui=float] .bz-reel,.bz-root[data-ui=seat] .bz-cat,.bz-root[data-ui=seat] .bz-reel,.bz-root[data-ui=seat] .bz-recall,.bz-root[data-ui=seat] .bz-sel,.bz-root[data-ui=seat] .bz-orbit{display:none}
 .bz-root[data-ui=none] .bz-ui>*{display:none}
 /* opened straight on a still: no lone instrument on black, they come in with the picture */
@@ -116,22 +108,18 @@ body>*:not(.bz-root){display:none!important}
 .bz-root[data-ui=float] .bz-skip{right:auto;left:12px;bottom:10px}
 /* a landing shot: nothing on screen but the way past it */
 .bz-root[data-ui=shot] .bz-ui>*:not(.bz-skip){display:none}
-/* the title film keeps its player exactly where its maker put it: no housing */
-.bz-root[data-ui=title] .bz-ui>*:not(.bz-radio){display:none}
-.bz-root[data-ui=title] .bz-radio{left:max(12px,2vw);bottom:max(10px,2vh);width:300px;height:80px;background:none;border:0;box-shadow:none;opacity:0;transition:opacity 1.2s;pointer-events:none}
-.bz-root[data-ui=title] .bz-radio.on{opacity:.8;pointer-events:auto}.bz-root[data-ui=title] .bz-radio.on:hover{opacity:1}
-.bz-root[data-ui=title] .bz-radio .bz-slot{inset:0;background:none;box-shadow:none;border-radius:12px}.bz-root[data-ui=title] .bz-radio .bz-sp{transform:none;filter:none}.bz-root[data-ui=title] .bz-radio .bz-tap{display:none}
+/* the title film: no instruments. Its player sits exactly where its maker put it, and goes on the cut inside */
+.bz-root[data-ui=title] .bz-ui>*{display:none}
+.bz-score{position:absolute;z-index:5;left:max(12px,2vw);bottom:max(10px,2vh);width:300px;height:80px;border-radius:12px;overflow:hidden;opacity:0;transition:opacity 1.2s;pointer-events:none}
+.bz-score.on{opacity:.8;pointer-events:auto}.bz-score.on:hover{opacity:1}
 @media(max-width:600px){
-  .bz-root{--st:30px;--sb:46px;--sx:0px}
+  .bz-root{--st:30px;--sb:42px;--sx:0px}
   .bz-ins{height:40px}
   .bz-root[data-ui=slate] .bz-recall{left:6px}.bz-root[data-ui=slate] .bz-orbit{left:70px}.bz-root[data-ui=slate] .bz-recall .bz-hz,.bz-root[data-ui=float] .bz-recall .bz-hz{display:none}
   .bz-root[data-ui=slate] .bz-sel{right:6px;top:-5px}
-  .bz-root[data-ui=slate] .bz-radio{right:4px;bottom:4px}
-  .bz-reel{left:auto;right:138px;transform:none}
+  .bz-reel{right:12px}
   .bz-root[data-ui=float] .bz-sel{left:72px}.bz-root[data-ui=float] .bz-sel .bz-hz{display:none}.bz-root[data-ui=float] .bz-orbit{left:116px}
-  .bz-root[data-ui=seat] .bz-radio{right:auto;left:6px;bottom:auto;top:6px}
-  .bz-root[data-ui=title] .bz-radio{width:220px}.bz-root[data-ui=title] .bz-radio .bz-sp{width:220px}
-  .bz-radio.open{width:308px}
+  .bz-score{width:220px}
 }
 .bz-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;opacity:0;transition:opacity .3s;text-transform:uppercase;color:rgba(236,235,230,.6)}
 .bz-load.on{opacity:1}
@@ -200,8 +188,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
 <button class="bz-ins bz-recall" type="button" aria-label="Recall: come home" data-word="Home"><span class="bz-plate"><i class="bz-lv"></i><i class="bz-gd"></i></span><span class="bz-lb" data-hz="RECALL"></span></button>
 <button class="bz-ins bz-orbit" type="button" aria-label="Back to orbit" data-word="Orbit" hidden><span class="bz-lb" data-hz="▸ ORBIT"></span></button>
  <button class="bz-ins bz-skip" type="button" aria-label="Skip this shot" data-word="Skip" hidden><span class="bz-lb" data-hz="▸ SKIP"></span></button>
-<button class="bz-ins bz-sel" type="button" aria-label="Sound selector" data-word="Sound" data-p="0"><span class="bz-lb"></span><span class="bz-plate"><i class="bz-kn"></i></span></button>
-<div class="bz-radio" aria-label="Radio: the 1977 soundtrack album, on Spotify"><div class="bz-slot"><div class="bz-sp"><div></div></div></div><button class="bz-tap" type="button" aria-label="Open the radio" data-word="Radio"></button></div></div>
+<button class="bz-ins bz-sel" type="button" aria-label="Sound selector" data-word="Sound" data-p="0"><span class="bz-lb"></span><span class="bz-plate"><i class="bz-kn"></i></span></button></div>
 <div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
 <div class="bz-cur" aria-hidden="true"><i></i><span class="cl"></span><b class="pp"><canvas></canvas></b><em class="mqw"><em class="mq"><s></s></em></em></div>
 <div class="bz-chrome hide"><button class="bz-btn" type="button" data-home aria-label="Home" hidden>\u2190<span class="lbl">Home</span></button><button class="bz-btn" type="button" data-orbit hidden>Back to orbit</button><button class="bz-btn" type="button" data-mute aria-pressed="false"><span class="dot"></span><span class="lbl">Sound on</span></button></div>`;
@@ -219,46 +206,46 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     for (const c of ctxs) { try { m ? c.suspend() : c._resume(); } catch (_) {} }
     for (const f of muteFns) { try { f(m); } catch (_) {} }
   }
-  bMute.addEventListener('click', () => { setMuted(!muted); if (muted) MUSIC.pause(); else MUSIC.play(); }); setMuted(muted);
+  bMute.addEventListener('click', () => { setMuted(!muted); }); setMuted(muted);
   const AC = window.AudioContext || window.webkitAudioContext;
 
-  /* ---------- music: the one Spotify embed, owned by the shell so it plays on across every scene. It is the album
-     the title film's track opens, so it runs on from track to track. Nothing here hosts or replaces the music. ---------- */
-  const MUSIC = (() => {
-    const URI = 'spotify:album:55gMu4AvAKCbCaGv3GIXgy', box = root.querySelector('.bz-sp');
-    let ctrl = null, asked = false, early = false, want = true, started = false, playing = false, first = true, okR; const ready = new Promise(r => (okR = r)), subs = new Set();
-    try { want = localStorage.getItem('boring-music') !== '0'; } catch (_) {}
-    window.onSpotifyIframeApiReady = API => { API.createController(box.firstElementChild, { uri: URI, width: '100%', height: 80 }, c => { ctrl = c;
-      c.addListener('playback_update', e => { const d = (e && e.data) || {}; playing = !d.isPaused; if (playing && d.position > 0) started = true;
-        if (d.playingURI && !/3ZSf1TJZyRb0rnWYuUtdX4/.test(d.playingURI)) first = false;
-        box.closest('.bz-radio').classList.toggle('on', started); for (const f of subs) { try { f(e); } catch (_) {} } });
-      c.addListener('ready', () => { if (early) { early = false; api.kick(); } });
-      okR(c); }); };
-    const safe = fn => { try { ctrl && fn(ctrl); } catch (_) {} };
+  /* ---------- the score: Spotify's player, for the title film only. It is made when the film opens, stopped on the cut inside
+     the seat (or by Skip) and taken off the page there and then, so nothing is left that could start again. No other scene
+     has it, asks for it or loads it. Nothing here hosts or replaces the music. ---------- */
+  const SCORE = (() => {
+    const TRACK = 'spotify:track:3ZSf1TJZyRb0rnWYuUtdX4';
+    let API = null, asking = false, run = null;   // run: this showing of the film
+    const wanted = () => { let k = 'all'; try { k = localStorage.getItem('boring-sound') || 'all'; } catch (_) {} return !muted && !RM && k === 'all'; };
+    function make(r) {
+      if (r !== run || r.box) return; r.box = document.createElement('div'); r.box.className = 'bz-score'; r.box.setAttribute('aria-label', 'Music: Main Title, on Spotify'); r.box.appendChild(document.createElement('div')); root.appendChild(r.box);
+      API.createController(r.box.firstElementChild, { uri: TRACK, width: '100%', height: 80 }, c => {
+        if (r !== run) { try { c.destroy(); } catch (_) {} return; }   // the film was over before the player came
+        r.c = c; c.addListener('playback_update', e => { if (r !== run) return; const d = (e && e.data) || {}; r.playing = !d.isPaused; if (r.playing && d.position > 0) r.box.classList.add('on'); for (const f of r.subs) { try { f(e); } catch (_) {} } });
+        r.ok(c); });
+    }
     const api = {
-      boot() { if (api.up) return; api.up = true; const sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); },
-      ready, sub: f => { subs.add(f); return () => subs.delete(f); },
-      get started() { return started; }, get playing() { return playing; }, get want() { return want; },
-      // start if it has never started, otherwise pick up where it was; only when the visitor wants music and the site is not muted
-      play() { if (!want || muted) return; if (ctrl) asked = true; safe(c => (started ? c.resume() : c.play())); },
-      pause() { if (asked || started || playing) safe(c => c.pause()); },
-      // the title film asks for the top of its track: the album from the start
-      top() { if (!want || muted) return; asked = true; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
-      set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); clearTimeout(api._t); api._t = setTimeout(() => { if (!started) return; if (want && !muted && !playing) api.play(); else if (!want && playing) api.pause(); }, 1200); },   // quick turns of the selector can outrun the player: check once it has settled
-      place() {},
-      // what the title film gets instead of its own controller: the same calls, but Skip no longer stops the music
-      proxy(S) { return { play: () => api.top(), seek: () => {}, pause: () => {}, resume: () => api.play(), togglePlay: () => {}, destroy: () => {}, loadUri: () => {},
-        addListener: (ev, fn) => { if (ev === 'playback_update') { const off = api.sub(fn); S.offs.push(off); } } }; }
+      wanted,
+      open() {   // the title film is about to be shown
+        api.stop(); if (!wanted()) return; const r = run = { subs: new Set(), asked: false }; r.ready = new Promise(ok => (r.ok = ok));
+        if (API) return make(r); if (asking) return; asking = true;
+        window.onSpotifyIframeApiReady = A => { API = A; if (run) make(run); };
+        const sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; sc.onerror = () => { asking = false; sc.remove(); }; document.head.appendChild(sc);
+      },
+      play() { const r = run; if (!r || !r.c || r.asked) return; r.asked = true; try { r.c.seek(0); r.c.play(); } catch (_) {} },
+      last() { if (run && !run.asked) api.stop(); },   // the film has ended: what plays plays on to the cut, nothing new begins
+      stop() { const r = run; if (!r) return; run = null; try { r.c && r.c.pause(); } catch (_) {} try { r.c && r.c.destroy(); } catch (_) {} r.box && r.box.remove(); },
+      // what the film gets for a controller: play is the top of the track; pause is what its Skip calls, and ends the music for good
+      film(S, fn) { const r = run; if (r) r.ready.then(() => { if (r !== run) return; try { fn({ createController: (el, o, cb) => cb({ play: api.play, pause: api.stop, seek() {}, resume() {}, togglePlay() {}, destroy() {}, loadUri() {},
+        addListener: (ev, f) => { if (ev === 'playback_update') { r.subs.add(f); S.offs.push(() => r.subs.delete(f)); } } }) }); } catch (e) { console.warn(e); } }); },
+      get playing() { return !!(run && run.playing); }, get here() { return !!run; }
     };
-    // browsers only let music start after a click or key: the first one anywhere starts it (the title film starts its own)
-    api.kick = () => { if (started || !want || !curRes || curRes.scene === 'title') return; if (!ctrl) early = true; api.play(); };
-    for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => api.kick(), true);
+    muteFns.add(m => { if (m) api.stop(); });
     window.BORING_MUSIC = api; return api;
   })();
 
-  /* ---------- the frame and its instruments: catalogue slate, reel counter, recall switch, sound selector, radio ---------- */
+  /* ---------- the frame and its instruments: catalogue slate, reel counter, recall switch, sound selector ---------- */
   const UI = (() => {
-    const ui = root.querySelector('.bz-ui'), skp = ui.querySelector('.bz-skip'), cat = ui.querySelector('.bz-cat'), reel = ui.querySelector('.bz-reel'), rec = ui.querySelector('.bz-recall'), orb = ui.querySelector('.bz-orbit'), sel = ui.querySelector('.bz-sel'), radio = ui.querySelector('.bz-radio');
+    const ui = root.querySelector('.bz-ui'), skp = ui.querySelector('.bz-skip'), cat = ui.querySelector('.bz-cat'), reel = ui.querySelector('.bz-reel'), rec = ui.querySelector('.bz-recall'), orb = ui.querySelector('.bz-orbit'), sel = ui.querySelector('.bz-sel');
     const NAMES = ['ALL', 'RADIO', 'SILENCE'], KEYS = ['all', 'radio', 'silence'];
     // machine lettering: Hershey strokes, the same data the seat's screens use
     const hz = (el, text, h = 10) => { el._t = text; el._h = h; if (!window.HERSHEY) return; if (!text) { el.innerHTML = ''; return; } const w = Math.ceil(HERSHEY.width(text, h) + 2); el.innerHTML = `<svg class="bz-hz" width="${w}" height="${h + 2}" viewBox="0 0 ${w} ${h + 2}" aria-hidden="true"><path d="${HERSHEY.d(text, 1, 1, h)}"/></svg>`; };
@@ -266,21 +253,15 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     const boot = () => { const sc = document.createElement('script'); sc.src = BASE + 'scenes/seat/hershey.js'; sc.onload = all; document.head.appendChild(sc); };
     const mode = () => { let i = 0; try { i = Math.max(0, KEYS.indexOf(localStorage.getItem('boring-sound') || 'all')); } catch (_) {} return muted ? 2 : i; };
     const showMode = () => { const i = mode(); sel.dataset.p = i; sel.setAttribute('aria-label', 'Sound selector: ' + NAMES[i].toLowerCase()); hz(sel.querySelector('.bz-lb'), NAMES[i], 9); };
-    sel.addEventListener('click', () => { const i = (mode() + 1) % 3; try { localStorage.setItem('boring-sound', KEYS[i]); } catch (_) {} setMuted(i === 2); MUSIC.set(i === 0); showMode(); });
+    sel.addEventListener('click', () => { const i = (mode() + 1) % 3; try { localStorage.setItem('boring-sound', KEYS[i]); } catch (_) {} setMuted(i === 2); showMode(); });
     rec.addEventListener('click', () => { if (rec.classList.contains('thrown')) return; rec.classList.add('thrown', 'up'); setTimeout(() => { home(); setTimeout(() => rec.classList.remove('thrown', 'up'), 900); }, RM ? 0 : 220); });
     orb.addEventListener('click', () => orbit());
     // skip: the shot's own way out, pressed for the visitor (its own web button is hidden by the shell)
     skp.addEventListener('click', () => { try { const b = cur && cur.contentDocument.querySelector('.ld-skip, #skip'); if (b) b.click(); else next(cur && cur._bz); } catch (_) { next(cur && cur._bz); } });
-    // the radio opens when touched and shuts when you leave it
-    let shut = 0; const open = on => { clearTimeout(shut); radio.classList.toggle('open', on); };
-    radio.querySelector('.bz-tap').addEventListener('click', e => { e.stopPropagation(); open(true); });
-    radio.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && root.dataset.ui !== 'title') open(true); });
-    radio.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') shut = setTimeout(() => open(false), 500); });
-    addEventListener('pointerdown', e => { if (!radio.contains(e.target)) open(false); }, true);
     const CATS = { cryo: 'CRY-001', rovner: 'RVN-002' };
     function set(res) {
       const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'landing' ? 'shot' : sc === 'seat' || sc === 'home' || sc === 'canopy' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
-      root.dataset.ui = kind; open(false); showMode();
+      root.dataset.ui = kind; showMode();
       for (const e of ui.querySelectorAll('[data-hz]')) if (!e.firstChild) hz(e, e.dataset.hz, 9);
       rec.hidden = sc === 'intro' || sc === 'warroom';
       skp.hidden = !(sc === 'landing' || sc === 'monument');
@@ -300,7 +281,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
         if (t !== last) { last = t; hz(reel, t, 10); }
       } catch (_) {}
     }, 160);
-    return { set, boot, showMode, shutRadio: () => open(false) };
+    return { set, boot, showMode };
   })();
 
   /* ---------- scenes in frames ---------- */
@@ -331,9 +312,8 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
     if (S.scene === 'landing' || S.scene === 'monument') { const st = win.document.createElement('style'); st.textContent = '.ld-skip,#skip.skip{opacity:0!important;pointer-events:none!important}'; (win.document.head || win.document.documentElement).appendChild(st); }
     CUR.attach(win, S);
-    for (const ev of ['pointerdown', 'keydown']) win.addEventListener(ev, () => { MUSIC.kick(); if (ev === 'pointerdown') UI.shutRadio(); }, true);
     if (S.scene === 'title') {   // the film's own Spotify call is answered with the shell's embed
-      Object.defineProperty(win, 'onSpotifyIframeApiReady', { configurable: true, get: () => () => {}, set: fn => { MUSIC.ready.then(() => { try { fn({ createController: (el, o, cb) => cb(MUSIC.proxy(S)) }); } catch (e) { console.warn(e); } }); } });
+      Object.defineProperty(win, 'onSpotifyIframeApiReady', { configurable: true, get: () => () => {}, set: fn => SCORE.film(S, fn) });
     }
     // in-page links (#section) scroll inside the piece instead of loading the CDN file; outside links open a tab
     win.addEventListener('click', e => {
@@ -350,7 +330,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
       route: S.route || {}, slug: slugOf,
       get muted() { return muted; }, onMute(fn) { muteFns.add(fn); S.muteFns.add(fn); },
       go: (p, o) => go(p, o), land: m => land(m), recall: () => home(), at: p => { try { history.replaceState({ bz: 1 }, '', p); if (curRes) curRes = { ...curRes, path: p }; } catch (_) {} }, next: () => next(S), home: () => home(), ready: () => S.ready(),
-      word: w => CUR.say(w), cut: () => {}, mute: m => { setMuted(!!m); let k = 'all'; try { k = localStorage.getItem('boring-sound') || 'all'; } catch (_) {} const on = !m && k === 'all'; if (on !== MUSIC.want) MUSIC.set(on); UI.showMode(); }, music: on => MUSIC.set(on), get musicOn() { return MUSIC.want; },
+      word: w => CUR.say(w), cut: () => SCORE.stop(), mute: m => { setMuted(!!m); UI.showMode(); }, music: () => {}, get musicOn() { return SCORE.wanted(); },   // cut: the seat calls it on the cut inside. music: nothing to switch any more; kept so that older calls do no harm
       dive: k => go(((S.route && S.route.base) || '') + '/' + slugOf(k), { from: 'dive' })
     };
   };
@@ -401,9 +381,9 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   let preSeat = null;
   const dropPre = () => { const p = preSeat; preSeat = null; if (p) p.p.then(f => f && f !== cur && closeFrame(f)); };
   async function show(res, how = {}) {
-    dropPre(); const id = ++navId; curRes = res; document.title = res.title || 'Boring';
+    dropPre(); if (res.scene === 'title') SCORE.open(); else SCORE.stop(); const id = ++navId; curRes = res; document.title = res.title || 'Boring';
     if (res.index) { renderIndex(); setChrome(res); return; }
-    removeIndex(); setChrome(res); MUSIC.place(res.scene);
+    removeIndex(); setChrome(res);
     let f; try { f = await openScene(res.scene, res.route, id, false, how.now); } catch (e) { console.warn(e); if (id === navId) { loader.querySelector('span').textContent = 'Signal lost \u00b7 tap to retry'; loader.classList.add('on'); loader.style.pointerEvents = 'auto'; loader.onclick = () => { loader.onclick = null; loader.style.pointerEvents = ''; loader.querySelector('span').textContent = 'Loading'; show(res, how); }; } return; }
     if (!f) return;
     f._res = res; await swap(f, how);
@@ -420,7 +400,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     const pre = preSeat; preSeat = null; let f = null;
     if (pre && pre.id === navId) f = await pre.p;     // opened quietly while the film played
     if (pre && pre.id !== navId) return;
-    const id = ++navId, old = cur; curRes = { ...res, scene: 'seat' }; setChrome(curRes); MUSIC.place('seat');
+    const id = ++navId, old = cur; curRes = { ...res, scene: 'seat' }; setChrome(curRes); SCORE.last();
     if (!f) { try { f = await openScene('seat', {}, id); } catch (e) { console.warn(e); return show({ ...res, scene: 'seat', route: { direct: true } }); } }
     if (!f) return;
     f._res = curRes; cur = f; f._wait = false; f.style.transition = 'none'; f.classList.add('on'); f.style.zIndex = 1;
@@ -434,7 +414,6 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     await wait(T + 30);
     if (old) closeFrame(old);
     try { localStorage.setItem('boring-seen', '1'); } catch (_) {}
-    if (!MUSIC.started) MUSIC.play();   // the film was skipped before its music began
     f.style.transition = ''; f.style.transform = '';
     try { f.contentWindow.postMessage({ bz: 'arrived' }, '*'); } catch (_) {}
     prefetch(curRes);
@@ -520,7 +499,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     idx = document.createElement('div'); idx.className = 'bz-index';
     idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site (this page is /site-index: Webflow reserves the slug index) and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
 <h2>Routes</h2><ul>
-${r('/', 'The title film, the tilt down to Brass Two over Quarry, the cut inside, then the navigator\u2019s seat with the star chart', ['real'], 'The main path. A return visitor lands straight in the seat; the flight log replays the title film. Clicking CRYO jumps to the canopy; Rovner \u0026 Co still goes to its old arrival.')}
+${r('/', 'The title film, the tilt down to Brass Two over Quarry, the cut inside, then the navigator\u2019s seat with the star chart', ['real'], 'The main path. The score plays over the title film only and stops on the cut inside. A return visitor lands straight in the seat; the flight log replays the title film. Clicking CRYO jumps to the canopy; Rovner \u0026 Co still goes to its old arrival.')}
 ${r('/?old=opening', 'OLD opening: canyon launch, climb to orbit, lightspeed, then the old war room', ['old', 'scroll'], 'Kept for reference. Replaced by the title film and the navigator\u2019s seat.')}
 ${r('/?old=warroom', 'OLD war room: the star chart on the war-room screen', ['old'], 'Kept for reference. Replaced by the navigator\u2019s seat.')}
 ${r('/cryo', 'Through the canopy: the drop-out over CRYO\u2019s ice moon from the navigator\u2019s seat, four sites tagged on the ice', ['real'], 'Pick a site to go down. The first time down to each site its landing shot plays, then the work; after that, straight to the work.')}
@@ -536,7 +515,7 @@ ${r('/rovner-co/design-system', 'Rovner & Co design system', ['viewer coming'], 
 ${r('/rovner-co/illustration', 'Rovner & Co illustration', ['viewer coming'], '')}
 ${r('/about', 'Home: the briefing room at Quarry, reached by the recall switch from anywhere (the short jump home plays first) or directly', ['real'], 'The chart control goes back to the seat at the chart. The old About page content and the old war-room return are retired.')}
 </ul>
-<p style="margin-top:14px">Every viewer sits in the work frame: catalogue line, reel counter, recall switch, sound selector and the radio slot. The recall switch (or Esc in a viewer) plays the jump home to the briefing room. The old opening, old war room and old monuments are kept only for reference.</p>
+<p style="margin-top:14px">Every viewer sits in the work frame: catalogue line, reel counter, recall switch, and sound selector (ALL, RADIO, SILENCE). The recall switch (or Esc in a viewer) plays the jump home to the briefing room. The old opening, old war room and old monuments are kept only for reference.</p>
 <h2>Parked and stand-ins</h2><ul>
 <li><span>Canyon launch</span><span><small>Parked; the opening uses its preview render as a stand-in.</small></span></li>
 <li><span>CRYO brand monument composite</span><span><small>Rejected; the depot plays without it until a new composite is made.</small></span></li>
@@ -698,7 +677,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
 
   /* ---------- start ---------- */
   const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); const now = firstPicture(res); root.classList.toggle('cold', now); UI.boot(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); const shown = show(res, now ? { ms: 0, now: true } : { ms: 400 });
-    if (now) { const up = () => { root.classList.remove('cold'); MUSIC.boot(); }; shown.then(up, up); setTimeout(up, 4000); } else MUSIC.boot(); };   // the player's own downloads wait for the first picture
+    if (now) { const up = () => root.classList.remove('cold'); shown.then(up, up); setTimeout(up, 4000); } };
   if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

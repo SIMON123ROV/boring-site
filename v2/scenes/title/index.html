@@ -286,6 +286,8 @@ $('begin').focus();
   if (rm) document.getElementById('enter').addEventListener('click', e => { e.stopImmediatePropagation(); go(); }, true);
   else { const st = document.createElement('style'); st.textContent = '#end{display:none!important}'; document.head.appendChild(st);
     const iv = setInterval(() => { const s = __intro.state(); if (document.getElementById('start')) return; if (s.t >= s.endAt) { clearInterval(iv); go(); } }, 100); }
+  // with the selector off ALL (or with reduced motion) the film has no music, so it does not promise any
+  if (B.musicOn === false) { const n = document.querySelector('#start p'); if (n) n.textContent = 'Music is off. The film runs silent.'; }
   B.ready();
 })();
 </script>

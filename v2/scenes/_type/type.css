@@ -1,0 +1,18 @@
+/* Boring's own voice, in two faces. Loaded last on every page.
+     Dark College     the big names, one to three words. Capitals only. Its & is an advert for the font and its : ; - ! ? are blank,
+                    so those come from Helvetica Punk (unicode-range below).
+     Helvetica Punk   everything small. Its letters are boxes, so never under 20px, never tracked out, never forced to capitals. Its (c) is a drawing.
+   What belongs to a client (their site, their alphabet, their label) stays in the client's type.
+   The files live in the Webflow site's font storage, never in this repo. LICENCE: both are free for personal use only until bought; staging is a try-out. Buy them before the real domain. */
+@font-face{font-family:"Dark College";src:url(https://cdn.prod.website-files.com/6b254a9756360c82a6639b8d/fonts/6b2bea8d9d3d3d31f5a4d1b3-DarkCollege.woff2) format("woff2");font-display:block;unicode-range:U+20,U+27,U+2C,U+2E,U+30-39,U+41-5A,U+61-7A,U+2019}
+@font-face{font-family:"Helvetica Punk";src:url(https://cdn.prod.website-files.com/6b254a9756360c82a6639b8d/fonts/6b2bea8de84e2091600b98be-HelveticaPunk.woff2) format("woff2");font-display:block}
+/* the one highlight, on every page: hovers, arrows, focus, selected text. On white or cream it is a ground for black type or an arrow, never the colour of type */
+:root{--hi:#33DF2B}
+::selection{background:#33DF2B;color:#000}
+:root{--big:"Dark College","Helvetica Punk",sans-serif;--sml:"Helvetica Punk","Helvetica Neue",Arial,sans-serif;--ss:clamp(20px,1.75vw,32px)}
+
+/* small, everywhere */
+.pbar,.pct:not(.pco .pct),.pnx small,.pend nav,.pend nav a:last-child,#bar .bk,#end p,#end nav,.hero p,.cap,h2.nm:has(>span){font-family:var(--sml)!important;font-weight:400!important;font-style:normal!important;font-size:var(--ss)!important;line-height:1.25!important;letter-spacing:0!important;text-transform:none!important}
+.pbar .pct{font-size:inherit!important}
+/* big, everywhere */
+.pnx b{font-family:var(--big)!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;line-height:1.05!important;margin-left:0!important}

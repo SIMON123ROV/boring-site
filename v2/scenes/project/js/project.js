@@ -6,7 +6,6 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = s => s.replace(/&/g, '&amp;');
   const root = document.documentElement, main = $('#top'), slug = route.project || qs.get('p') || ALL[0].slug, P = ALL.find(p => p.slug === slug) || ALL[0];
   root.classList.add(P.look); document.title = P.name + ' — Boring';
-  if (P.look === 'plain') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/agk7yrf.css'; document.head.append(l); }
 
   // ---------- the openers
   const AB = '../alphabet/img/';
@@ -66,6 +65,6 @@
   const from = route.from || qs.get('from'), at = from && $$('.pc').find(a => a.getAttribute('href') === from);
   if ('scrollRestoration' in history) try { history.scrollRestoration = 'manual'; } catch (_) {}
   const land = () => { if (at) scrollTo({ top: at.offsetTop, behavior: 'instant' }); }; land();
-  const pic = $('img', at || main), ok = [document.fonts ? document.fonts.load('400 40px "GFS Didot"').catch(() => {}) : 0, pic && pic.decode ? pic.decode().catch(() => {}) : 0];
+  const pic = $('img', at || main), ok = [document.fonts ? document.fonts.load('40px "Dark College"').catch(() => {}) : 0, pic && pic.decode ? pic.decode().catch(() => {}) : 0];
   Promise.race([Promise.all(ok), new Promise(r => setTimeout(r, 1500))]).then(() => { land(); if (B && B.ready) B.ready(); });
 })();

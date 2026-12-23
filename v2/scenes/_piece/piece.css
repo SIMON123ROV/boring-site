@@ -1,9 +1,9 @@
 /* What every piece page shares: the bar at the top and the ending. Each page gives it its own type and ink:
      --pc-d      the display face (the big name in the ending)      --pc-dw  its weight      --pc-case  uppercase or none
      --pc-u      the small face (bar, links)
-     --pc-bg, --pc-fg, --pc-acc    the ending's ground, ink and accent
+     --pc-bg, --pc-fg, --pc-acc    the ending's ground, ink and accent (Boring's highlight, on every page)
      --pc-dark, --pc-light         the bar's ink on light and on dark grounds */
-:root{--pc-d:Georgia,serif;--pc-dw:400;--pc-case:none;--pc-u:"Helvetica Neue",Helvetica,Arial,sans-serif;--pc-bg:#000;--pc-fg:#fff;--pc-acc:#fff;--pc-dark:#0a0000;--pc-light:#fff}
+:root{--pc-d:Georgia,serif;--pc-dw:400;--pc-case:none;--pc-u:"Helvetica Neue",Helvetica,Arial,sans-serif;--pc-bg:#000;--pc-fg:#fff;--pc-acc:var(--hi);--pc-dark:#0a0000;--pc-light:#fff}
 
 /* the bar: back to the project on the left, "2 of 3" on the right. Solid, in the colour of the section under it; it leaves when you read down and returns when you turn back */
 .pbar{position:fixed;inset:0 0 auto;height:52px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:#fff;color:var(--pc-dark);font:400 12px/1 var(--pc-u);letter-spacing:.14em;text-transform:uppercase}

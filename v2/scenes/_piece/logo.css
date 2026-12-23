@@ -7,7 +7,7 @@ html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.4 var(--t);overflow-x:clip;-webkit-font-smoothing:antialiased}
 img,svg{display:block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+:focus-visible{outline:3px solid var(--hi);outline-offset:0;box-shadow:0 0 0 5px #000}
 .cap{margin:0;font:400 12px/1.4 var(--u);letter-spacing:.14em;text-transform:uppercase}
 
 .mk{width:100%;height:auto;overflow:visible}

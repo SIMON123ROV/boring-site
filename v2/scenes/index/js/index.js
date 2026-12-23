@@ -60,6 +60,7 @@ const SITE = 'https://boring-b399be.webflow.io';
     if (previews) return previews;
     return previews = new Promise(ok => { const s = document.createElement('script'); s.src = 'js/previews.js'; s.onload = () => { build(window.INDEX_PREVIEWS); ok(); }; s.onerror = ok; document.head.appendChild(s); });
   }
+  const FREE = ['a'];   // previews that float on the page itself, without a card
   const timers = new WeakMap();
   function play(pv, on) {
     if (!pv) return;
@@ -76,7 +77,8 @@ const SITE = 'https://boring-b399be.webflow.io';
       b: () => `<div class="pv pv-b"><img class="lab" src="img/label.webp" alt="" decoding="async"><div class="ch">${['#000', '#fff', '#FFDD00', '#FD0000'].map((c, i) => `<i style="background:${c};--i:${i}"></i>`).join('')}</div></div>`
     };
     const make = k => PV[k] ? PV[k]() : `<div class="pv pv-img"><img src="${k}" alt="" decoding="async"></div>`;
-    if (FINE) { $('#reel').innerHTML = links.map((a, i) => make(a.dataset.pv).replace('class="pv ', `style="top:${i * 100}%" class="pv `)).join(''); follow(); }
+    if (FINE) { const cards = links.filter(a => !FREE.includes(a.dataset.pv)), free = links.filter(a => FREE.includes(a.dataset.pv));
+      $('#reel').innerHTML = cards.map((a, i) => make(a.dataset.pv).replace('class="pv ', `style="top:${i * 100}%" class="pv `)).join(''); $('#free').innerHTML = free.map(a => make(a.dataset.pv)).join(''); follow(cards, free); }
     else {
       links.forEach(a => { $('.inl', a).innerHTML = make(a.dataset.pv); });
       const io = new IntersectionObserver(es => es.forEach(e => { const pv = $('.pv', e.target); play(pv, e.isIntersecting); }), { threshold: .15 });
@@ -87,22 +89,28 @@ const SITE = 'https://boring-b399be.webflow.io';
   // ---------- desktop: the preview follows the cursor
   let mx = -1, my = -1;
   if (FINE) addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
-  function follow() {
-    const fl = $('#fl'), vw = $('#vw'), reel = $('#reel'), slides = $$('.pv', reel);
-    let fx = 0, fy = 0, vx = 0, vy = 0, act = -1, raf = 0, first = true;
-    const target = () => { const w = fl.offsetWidth, h = fl.offsetHeight; return [Math.min(Math.max(mx + 56, 12), innerWidth - w - 12), Math.min(Math.max(my - h * .56, 12), innerHeight - h - 12)]; };
+  function follow(cards, free) {
+    const fl = $('#fl'), fr = $('#fr'), vw = $('#vw'), reel = $('#reel'), cs = $$('.pv', reel), fs = $$('.pv', fr);
+    const slides = links.map(a => cs[cards.indexOf(a)] || fs[free.indexOf(a)]), box = [{ el: fl, gap: 56, x: 0, y: 0 }, { el: fr, gap: 30, x: 0, y: 0 }];
+    let vx = 0, vy = 0, act = -1, raf = 0, first = true;
+    const target = b => { const w = b.el.offsetWidth, h = b.el.offsetHeight; return [Math.min(Math.max(mx + b.gap, 12), innerWidth - w - 12), Math.min(Math.max(my - h * .56, 12), innerHeight - h - 12)]; };
     function loop() {
-      const [tx, ty] = target(), k = RM ? 1 : .12, kv = RM ? 1 : .24; fx += (tx - fx) * k; fy += (ty - fy) * k; vx += (mx - vx) * kv; vy += (my - vy) * kv;
-      fl.style.transform = `translate3d(${fx.toFixed(1)}px,${fy.toFixed(1)}px,0)`; vw.style.transform = `translate3d(${vx.toFixed(1)}px,${vy.toFixed(1)}px,0)`;
-      raf = (act >= 0 || Math.abs(tx - fx) > .5 || Math.abs(ty - fy) > .5) ? requestAnimationFrame(loop) : 0;
+      const k = RM ? 1 : .12, kv = RM ? 1 : .24; let far = false;
+      for (const b of box) { const [tx, ty] = target(b); b.x += (tx - b.x) * k; b.y += (ty - b.y) * k; far = far || Math.abs(tx - b.x) > .5 || Math.abs(ty - b.y) > .5; b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`; }
+      vx += (mx - vx) * kv; vy += (my - vy) * kv;
+      vw.style.transform = `translate3d(${vx.toFixed(1)}px,${vy.toFixed(1)}px,0)`;
+      raf = (act >= 0 || far) ? requestAnimationFrame(loop) : 0;
     }
     const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
     function show(row) {
-      const i = links.indexOf(row); if (first) { [fx, fy] = target(); vx = mx; vy = my; first = false; }
-      if (act !== i) { if (act >= 0) play(slides[act], false); act = i; reel.style.transform = `translateY(${-i * 100}%)`; play(slides[i], true); }
-      $$('.row', list).forEach(r => r.classList.toggle('act', r === row)); list.classList.add('hot'); fl.classList.add('show'); vw.classList.add('show'); kick();
+      const i = links.indexOf(row); if (first) { for (const b of box) [b.x, b.y] = target(b); vx = mx; vy = my; first = false; }
+      if (act !== i) { if (act >= 0) play(slides[act], false); act = i; const c = cards.indexOf(row);
+        if (c >= 0) { const fresh = !fl.classList.contains('show'); if (fresh) reel.style.transition = 'none'; reel.style.transform = `translateY(${-c * 100}%)`; if (fresh) { void reel.offsetWidth; reel.style.transition = ''; } }
+        else fs.forEach(f => { f.hidden = f !== slides[i]; });
+        fl.classList.toggle('show', c >= 0); fr.classList.toggle('show', c < 0); play(slides[i], true); }
+      $$('.row', list).forEach(r => r.classList.toggle('act', r === row)); list.classList.add('hot'); vw.classList.add('show'); kick();
     }
-    function hide() { if (act >= 0) play(slides[act], false); act = -1; list.classList.remove('hot'); $$('.row.act', list).forEach(r => r.classList.remove('act')); fl.classList.remove('show'); vw.classList.remove('show'); }
+    function hide() { if (act >= 0) play(slides[act], false); act = -1; list.classList.remove('hot'); $$('.row.act', list).forEach(r => r.classList.remove('act')); fl.classList.remove('show'); fr.classList.remove('show'); vw.classList.remove('show'); }
     const under = () => { if (mx < 0) return; const el = document.elementFromPoint(mx, my), r = el && el.closest && el.closest('a.row'); if (r) show(r); else if (act >= 0) hide(); };
     addEventListener('mousemove', kick, { passive: true });
     links.forEach(r => {

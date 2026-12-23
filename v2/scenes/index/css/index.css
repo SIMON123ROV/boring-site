@@ -61,12 +61,18 @@ footer p{margin:0;max-width:34em;color:var(--w)}
 #vw{position:fixed;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;z-index:21;pointer-events:none;transform:translate3d(-999px,0,0)}
 #vw span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--y);color:#000;font-weight:700;font-size:12px;letter-spacing:.08em;transform:scale(0);transition:transform .4s var(--io)}
 #vw.show span{transform:scale(1)}
-.touch #fl,.touch #vw{display:none}
+.touch #fl,.touch #fr,.touch #vw{display:none}
+/* the same follower without a card, for artwork that floats (the alphabet) */
+#fr{position:fixed;left:0;top:0;width:min(36vw,64vh,640px);aspect-ratio:1;z-index:19;pointer-events:none;transform:translate3d(-9999px,0,0);will-change:transform}
+#fr .sc{position:absolute;inset:0;transform:scale(0);transition:transform .45s var(--io)}
+#fr.show .sc{transform:scale(1)}
+#fr .pv{position:absolute;inset:0;overflow:visible}
 
 /* preview contents: real material from each work page */
 .pv{overflow:hidden}
-.pv-a,.pv-r{background:var(--cream)}
-.pv-a img{position:absolute;left:50%;top:50%;width:70%;height:70%;object-fit:contain;transform:translate(-50%,-50%);opacity:0}
+.pv-r{background:var(--cream)}
+/* the initials float on the page itself: no card */
+.pv-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 .pv-a img.cur{opacity:1}
 .pv-r,.pv-c{display:grid;place-items:center}
 .pv-r svg{width:76%;height:auto;overflow:visible}
@@ -95,12 +101,15 @@ footer p{margin:0;max-width:34em;color:var(--w)}
 @keyframes up{to{transform:none}}
 
 /* touch: no hover, so each line carries its preview. The slot has the preview's own ground from the first paint, so it is never a gap */
-.g-a,.g-r{background:var(--cream)}.g-c{background:#fff}.g-img{background:#1a1a1a}
+.g-a{background:url(../img/initial-a.webp) 50%/contain no-repeat}.g-a:has(.pv){background:none}.g-r{background:var(--cream)}.g-c{background:#fff}.g-img{background:#1a1a1a}
 .g-b{background:linear-gradient(90deg,#000 25%,#fff 0 50%,#FFDD00 0 75%,#FD0000 0) 0 100%/100% 13% no-repeat #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .pv-img img{width:100%;height:100%;object-fit:cover;display:block}
 .touch .inl{display:block;position:relative;aspect-ratio:5/4;overflow:hidden;margin-top:calc(var(--fs)*.16)}
 .touch .inl .pv{position:absolute;inset:0}
 .touch .inl::after{content:"View";position:absolute;right:10px;bottom:10px;background:var(--y);color:#000;font-weight:700;font-size:11px;padding:7px 11px 6px;letter-spacing:.08em}
+.touch .inl.g-a{aspect-ratio:auto;height:0;padding:0 0 calc(100% + 40px);margin-top:calc(var(--fs)*.3);background-position:50% 0;background-size:auto calc(100% - 40px)}
+.touch .inl.g-a .pv{bottom:40px}
+.touch .inl.g-a::after{right:0;bottom:0}
 .touch .inl.g-b::after{bottom:calc(13% + 10px)}
 @media (max-width:720px){
   :root{--fs:13.4vw}

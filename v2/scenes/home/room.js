@@ -312,21 +312,36 @@ void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   //
   ROOM.dbg = { k: null, ev: null, cam, scene, drop, HOTS, setCard, get card() { return card; }, renderer };
 
   /* ----- getting ready, out of sight. The first time a graphics driver sees a program, a texture or a shape it stops to think, and
-     all of it on one cut is a dropped fifth of a second. So everything is built, sent and drawn once beforehand, a piece to a frame,
-     in moments the way in leaves free (HOME.calm). Only then is the room called ready. ----- */
-  await calm(1); if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), wait(4000)]);   // where a driver cannot do that on the side, they are built below, one to a frame
+     all of it on one cut is a dropped fifth of a second. So everything is built, sent and drawn once beforehand, one piece at a
+     time with a rest after each, in moments the way in leaves free (HOME.calm). Only then is the room called ready. ----- */
+  await calm(1); if (renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), wait(4000)]);   // where a driver cannot do that on the side, they are built below, one at a time
+  // the screen, with a full card on it: drawn first, so that it is sent only once
+  await calm(1); card = 0; cardT = performance.now() - 1e5; whole = true; paint(performance.now()); cardT = -1; whole = false;
   const pics = new Set(), kinds = new Map(), flush = () => renderer.getContext().flush();
   scene.traverse(o => {
     const m = o.material, g = o.geometry; if (!m || !g) return;
-    for (const t of [m.map, ...Object.values(m.uniforms || {}).map(q => q.value)]) if (t && t.isTexture && t !== stex) pics.add(t);
+    for (const t of [m.map, ...Object.values(m.uniforms || {}).map(q => q.value)]) if (t && t.isTexture) pics.add(t);
     const k = [m.type, (m.fragmentShader || '').length, m.side, !!m.map, m.transparent, m.blending, m.depthWrite, ...Object.entries(g.attributes).map(([n, q]) => n + q.itemSize + q.array.constructor.name + q.normalized)].join(); (kinds.get(k) || kinds.set(k, []).get(k)).push(o);
   });
-  for (const t of pics) { await calm(1); renderer.initTexture(t); flush(); if (t.image && t.image.close) t.image.close(); }
-  const eye = cam.clone(); eye.layers.set(1);
-  const once = list => { const f = list.map(o => o.frustumCulled); for (const o of list) { o.layers.enable(1); o.frustumCulled = false; } renderer.render(scene, eye); list.forEach((o, i) => { o.layers.disable(1); o.frustumCulled = f[i]; }); flush(); };
-  for (const l of kinds.values()) { await calm(2); once([l[0]]); }                                   // one of each kind: one new program to a frame
-  for (const l of kinds.values()) for (const o of l.slice(1)) if (o.geometry.attributes.position.count > 900) { await calm(1); once([o]); }   // then the big shapes
-  await calm(2); once([...kinds.values()].flat());
-  await calm(2); card = 0; cardT = performance.now() - 1e5; whole = true; paint(performance.now()); renderer.render(scene, cam); flush(); cardT = -1; whole = false; crtKey = '';   // and the screen, with a full card on it
+  // the pictures, smallest first. A big one is given its room on the card empty, then sent in strips of half a million pixels at most
+  const area = t => (t.image ? t.image.width * t.image.height : 0), STRIP = 524288;
+  for (const t of [...pics].sort((a, b) => area(a) - area(b))) {
+    await calm(1); const im = t.image, bm = !!(im && im.close);
+    if (bm && area(t) > STRIP) {
+      const rows = Math.floor(STRIP / im.width), mips = t.generateMipmaps; t.source.dataReady = false; renderer.initTexture(t); flush();
+      for (let y = 0; y < im.height; y += rows) {
+        await calm(1); const y1 = Math.min(im.height, y + rows); t.generateMipmaps = mips && y1 === im.height;   // its smaller copies are made once, from the whole
+        renderer.copyTextureToTexture(t, t, new THREE.Box2(new THREE.Vector2(0, y), new THREE.Vector2(im.width, y1)), new THREE.Vector2(0, y)); flush();
+      }
+      t.generateMipmaps = mips; t.source.dataReady = true;
+    } else { renderer.initTexture(t); flush(); }
+    if (bm) im.close();
+  }
+  const eye = cam.clone(), seen = new Set(); eye.layers.set(1);
+  const once = list => { const f = list.map(o => o.frustumCulled); for (const o of list) { seen.add(o); o.layers.enable(1); o.frustumCulled = false; } renderer.render(scene, eye); list.forEach((o, i) => { o.layers.disable(1); o.frustumCulled = f[i]; }); flush(); };
+  for (const l of kinds.values()) { await calm(1, 100); once([l[0]]); }                                // one of each kind: one new program at a time
+  for (const l of kinds.values()) for (const o of l) if (!seen.has(o) && o.geometry.attributes.position.count > 900) { await calm(1, 60); once([o]); }   // then the big shapes
+  await calm(1, 60); once([...kinds.values()].flat().filter(o => !seen.has(o)));                       // and the small ones together
+  await calm(2, 100); renderer.render(scene, cam); flush(); crtKey = '';                               // last, the whole room, once, as it will be seen: under the dust
   ROOM.ok = true; ready();
 }

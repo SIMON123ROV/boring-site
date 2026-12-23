@@ -244,26 +244,30 @@
     dk: () => [() => { put(dkI, VP.dk, 1.2, -7); dkI.style.filter = 'brightness(0.7)'; bare($('dk')); }] };
   const queue = []; let primeT = 0;
   const prime = n => { if (RM) return; primers[n]().forEach((f, i) => queue.push(() => { if (!i) op($(n), FAINT); f(); })); };
-  const primeStep = now => { if (queue.length && now - primeT > 130) { primeT = now; queue.shift()(); } };
+  let freeAt = 0;   // when the last job done behind the picture has had its time (see calm)
+  const primeStep = now => { if (queue.length && now - primeT > 130 && now >= freeAt) { primeT = now; freeAt = now + 60; queue.shift()(); } };
   // the light pass is hung over whichever painting it is lighting
   function hang(n) { const el = SHAFT.el, over = n === 'dr' ? drL[0] : dkI; if (el.parentNode !== $(n)) { SHAFT.mount($(n), n === 'dr' ? drL[1] : day); el.style.transformOrigin = over.style.transformOrigin; } el.style.transform = over.style.transform; }
 
-  /* ----- how much may go on behind the picture just now: 0 nothing; 1 a little, one small thing to a frame; 2 anything, because
-     nothing on the screen is moving, or the dust covers it. The briefing room gets itself ready by this. ----- */
+  /* ----- how much may go on behind the picture just now: 0 nothing; 1 a little, one small thing at a time; 2 anything, because
+     nothing on the screen is moving, or the dust covers it. The briefing room gets itself ready by this: while we hang over Quarry
+     and on the way down into the dust, and if it came too late for that, once the door has shut. Never in the canyon. ----- */
   function pace() {
     if (roomOn || (ABOUT && !started)) return 2; if (!step) return 0; if (RM) return 2;
     const t = (performance.now() - stepT0) / 1000, u = t / step.d;
     switch (step.n) {
       case 'orbit': return t > 0.7 ? 1 : 0;
       case 'descent': return u > 0.78 ? 2 : 1;
-      case 'canyon': return u < 0.06 ? 2 : u < 0.85 ? 1 : 0;
       case 'door': return FAST && u < 0.1 ? 2 : 0;
       case 'deck': return t > step.thud + 0.6 ? 2 : 0;
     }
     return 0;
   }
   const tick = f => { let d = 0; const g = () => { if (!d) { d = 1; f(); } }; requestAnimationFrame(g); setTimeout(g, 120); };
-  const calm = lvl => new Promise(r => { const go = () => (pace() >= lvl ? r() : tick(go)); tick(go); });
+  // wait for such a moment. `rest` is how long (ms) the job then has to itself, so the graphics card is never handed two in a row;
+  // half that on a second visit, which is shorter, and whose driver has seen it all before
+  const quiet = () => roomOn || RM || (ABOUT && !started) || (step && step.n === 'deck');
+  const calm = (lvl, rest = 45) => new Promise(r => { const go = () => { const n = performance.now(); if (pace() >= lvl && (n >= freeAt || quiet())) { freeAt = n + (FAST ? rest * 0.5 : rest); r(); } else tick(go); }; tick(go); });
 
   // every beat of the way in. `d` seconds each; `f(u,t)` runs every frame with u = 0..1
   const FAST = SEEN && !RM;   // a second visit gets the good parts: the jump, Quarry, the door, the dark
@@ -298,12 +302,12 @@
         gate.style.transform = `translate(${-e * 6}%,${e * 10}%) rotate(${-2 + e * 1.5}deg)`;
       } },
     { n: 'descent', shot: 'fly', d: RM ? 0.01 : FAST ? 0.9 : 1.5, in() { SND.loop('wind', 0.12, 1.2); SND.setLoop('idle', 0.3, 1); },
-      f(u) { if (RM) return; if (JOK()) JUMP.draw('out', 9); const e = u * u; orb.style.transform = `translateY(${-3 - e * 30}%) scale(${1.06 + e * 1.5})`; gate.style.opacity = 1 - seg(u, 0.2, 0.6); op($('haze'), ss(seg(u, 0.25, 0.95))); } },
+      f(u, t, now) { if (RM) return; if (u < 0.7) primeStep(now); if (JOK()) JUMP.draw('out', 9); const e = u * u; orb.style.transform = `translateY(${-3 - e * 30}%) scale(${1.06 + e * 1.5})`; gate.style.opacity = 1 - seg(u, 0.2, 0.6); op($('haze'), ss(seg(u, 0.25, 0.95))); } },
     { n: 'canyon', shot: 'fly', d: RM ? 2.2 : 5.2, skip: FAST, in() {
-        if (window.JUMP && JUMP.dispose) JUMP.dispose();
+        if (window.JUMP && JUMP.hide) JUMP.hide(); queue.length = 0;
         cls('sun'); orb.style.opacity = 0; bare($('cy')); op($('cy'), 1); op($('haze'), RM ? 0 : 1); SND.loop('wind', 0.5, 1.5); setTimeout(() => { if (step && step.n === 'canyon') RADIO.say('Quarry', 'Mind the wind.', 2200); }, RM ? 100 : 1100);
-      }, f(u, t, now) {
-        if (u > 0.08) primeStep(now); const e = RM ? 0.25 : Math.pow(u, 1.7);
+      }, f(u) {
+        const e = RM ? 0.25 : Math.pow(u, 1.7);
         // dust: thick as we come down into it, thin in the canyon, one gust across the glass before the door
         op($('haze'), RM ? 0 : Math.max((1 - ss(seg(u, 0, 0.3))) * 0.95, 0.05, ss(seg(u, 0.84, 1)) * 0.5));
         const sw = RM ? 0 : Math.sin(u * 7) * 0.5 * (1 - u);   // the wind leaning on us
@@ -311,7 +315,7 @@
         bg.style.rotate = sw * 0.35 + 'deg';
       } },
     { n: 'door', shot: 'fly', d: RM ? 2.2 : FAST ? 2.6 : 2.9, in() {
-        if (window.JUMP && JUMP.dispose) JUMP.dispose();
+        if (window.JUMP && JUMP.hide) JUMP.hide();
         queue.length = 0; cls('sun'); orb.style.opacity = 0; bare($('dr')); op($('dr'), 1); bg.style.rotate = '0deg'; SND.loop('wind', FAST ? 0.4 : 0.55, 0.5);
         if (FAST) { op($('haze'), 1); }
       }, f(u, t) {
@@ -322,6 +326,7 @@
         op($('dark'), RM ? 0 : seg(u, 0.8, 1) * 0.55); if (!RM && u > 0.82) cls('in');
       } },
     { n: 'deck', shot: 'fly', d: RM ? 4.2 : FAST ? 4.7 : 5.3, in() {
+        calm(2).then(() => { if (!roomOn && window.JUMP && JUMP.dispose) JUMP.dispose(); });   // its graphics context is closed when the door has shut, not on a cut
         cls('in'); bare($('dk')); op($('dk'), 1); op($('cy'), 0); orb.style.opacity = 0; op($('haze'), 0); SND.setLoop('wind', 0.16, 0.6); SND.setLoop('idle', 0.16, 1.5);
         const at = RM ? 0.2 : 0.5; setTimeout(() => SND.play('door', { gain: 0.95, bed: true }), at * 1000);
         this.thud = at + 2.9; this.hit = false; this.lm = LIT() ? 1 : 0; this.t = 0;
@@ -370,7 +375,7 @@
   const putStill = () => { const s = stillSrc(); if (STILL.getAttribute('src') !== s) STILL.src = s; };
   async function goRoom(cut) {
     if (roomOn) return; roomOn = true; done = true; step = null; RADIO.clear();
-    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.JUMP && JUMP.dispose) JUMP.dispose(); if (window.SHAFT) setTimeout(() => SHAFT.dispose(), 1600);
+    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.SHAFT) setTimeout(() => SHAFT.dispose(), 1600); if (window.JUMP && JUMP.dispose) { JUMP.hide(); setTimeout(() => JUMP.dispose(), 1900); }
     try { localStorage.setItem('boring-home', '1'); } catch (_) {}
     // the live room may still be on its way: then the still stands in for it, at once, and is dissolved off when it comes
     const still = ABOUT || (cut && !roomIn), blk = $('cutblk'), room = $('room'); blk.style.transition = 'none'; blk.style.opacity = still ? 0 : 1;

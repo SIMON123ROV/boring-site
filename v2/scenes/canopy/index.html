@@ -155,8 +155,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
                sent as window event 'bz:land', as parent.postMessage, and as BORING.land(msg) if the shell has it, else BORING.go(msg.path)
         home   { bz: 'home', path: '/' }       the recall switch: BORING.recall(msg) if present, else BORING.go('/')
         go     { bz: 'go', path }              another world from the paper log: BORING.go(path)
-   Sound mode is the seat's: localStorage 'boring-sound' = all | radio | silence, mirrored to BORING.mute() and BORING.music().
-   The shell owns the music; this scene only adds cabin, radio and instrument sound under it. The flight log is
+   Sound mode is the seat's: localStorage 'boring-sound' = all | radio | silence, mirrored to BORING.mute().
+   There is no music here: it belongs to the title film. The flight log is
    localStorage 'boring-log' (the seat's), with 'cryo' and 'cryo/<site>' keys. */
 (() => {
   const B = window.BORING || null, ROUTE = (B && B.route) || {};
@@ -303,7 +303,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
   const SND = (() => {
     const MODES = ['all', 'radio', 'silence']; let mode = 0; try { mode = Math.max(0, MODES.indexOf(localStorage.getItem('boring-sound') || 'all')); } catch (_) {} if (B && B.muted) mode = 2; else if (mode === 2 && B && B.mute) B.mute(true);
     let ctx = null, master = null, amb = null, buf = {}, loops = {}, ready = null;
-    const LVL = B && B.music ? 0.6 : 1;   // in the site the cabin and the instruments sit under the music, as in the seat
+    const LVL = 1;
     const AC = window.AudioContext || window.webkitAudioContext;
     const ext = (() => { try { return new Audio().canPlayType('audio/ogg; codecs=vorbis') ? 'ogg' : 'mp3'; } catch (_) { return 'mp3'; } })();
     const FILES = ['idle', 'cabin', 'lock', 'tick_a', 'tick_b', 'clack_a', 'clunk', 'latch', 'thunk'];
@@ -363,7 +363,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
     }
     // the lander coming alongside: its engine close by, then spooling to go down
     function alongside() { if (!ctx || !buf.idle) return; wake(); const t = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); s.buffer = buf.idle; s.loop = true; s.playbackRate.setValueAtTime(1.5, t); s.playbackRate.setValueAtTime(1.5, t + 1.5); s.playbackRate.exponentialRampToValueAtTime(2.6, t + 3.2); lp.type = 'lowpass'; lp.frequency.value = 1500; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 1.1); s.connect(lp); lp.connect(g); g.connect(amb); s.start(t); loops.lander = { s, g }; }
-    function setMode(m) { mode = m; try { localStorage.setItem('boring-sound', MODES[m]); } catch (_) {} if (master) { master.gain.setTargetAtTime(m === 2 ? 0 : LVL, ctx.currentTime, 0.05); amb.gain.setTargetAtTime(m === 0 ? 1 : 0, ctx.currentTime, 0.12); } if (B && B.mute) B.mute(m === 2); if (B && B.music) B.music(m === 0); }
+    function setMode(m) { mode = m; try { localStorage.setItem('boring-sound', MODES[m]); } catch (_) {} if (master) { master.gain.setTargetAtTime(m === 2 ? 0 : LVL, ctx.currentTime, 0.05); amb.gain.setTargetAtTime(m === 0 ? 1 : 0, ctx.currentTime, 0.12); } if (B && B.mute) B.mute(m === 2); }
     function fadeAll(d = 0.6) { if (master) master.gain.setTargetAtTime(0, ctx.currentTime, d / 3); }
     return { init, play, loop, setLoop, stopLoop, squelch, paper, rush, thump, wind, fork, alongside, setMode, fadeAll, get mode() { return mode; }, MODES };
   })();
@@ -572,7 +572,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
       cfg.still = STILL; Object.assign(cfg, window.CANOPY_CFG || {});
       const io = { frame: frameInfo, glassAt, unit: () => L.u, logged: k => logged('cryo/' + SITE[k].slug), ownCursor: !B && FINE, on: (e, d) => EV[e] && EV[e](d) };
       STAGE = mount(view, cfg, io); window.__canopy.stage = STAGE; requestAnimationFrame(() => requestAnimationFrame(mounted));
-      B && B.ready(); if (B && B.music && SND.mode !== 0) B.music(false);   // the selector was left off ALL last time
+      B && B.ready();
       if (!STAGE.gl) { film.classList.add('lit'); setNeedle(0.2); STAGE.drop({ back: true }); RADIO.clear(); RADIO.say('Quarry', 'Instruments down. Fly it on paper.', 4000); setTimeout(openLog, 900); return; }
       // still in the jump until the world has arrived: the streaks run, the needle climbs, the strip says so
       // (with a still on the glass there was no jump: the console is already lit, and says so)

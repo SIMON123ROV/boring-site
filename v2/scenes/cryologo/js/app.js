@@ -33,10 +33,27 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const id = a.getAttribute('href').slice(1), t = id === 'top' ? document.body : document.getElementById(id);
   if (!t) return;
   e.preventDefault();
-  if (lenis) lenis.scrollTo(id === 'top' ? 0 : t, { offset: id === 'top' ? 0 : -48, duration: 1.2, easing: RAMP });
+  if (lenis) lenis.scrollTo(id === 'top' ? 0 : t, { offset: id === 'top' ? 0 : -72, duration: 1.2, easing: RAMP });
   else if (id === 'top') scrollTo(0, 0); else t.scrollIntoView();
   try { history.replaceState(null, '', '#' + id); } catch (_) {}
 }));
+
+/* ---------------- the header: as designed at the top of the page; gone while you read down; back on the way up, on solid ground */
+(() => {
+  const bar = $('.bar'), parts = $$('main > section, .foot'); let from = scrollY, last = scrollY, dir = 0, away = scrollY > 4, raf = 0;
+  const dark = () => { const e = parts.find(x => { const r = x.getBoundingClientRect(); return r.top <= 28 && r.bottom > 28; });
+    for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor.match(/[\d.]+/g); if (c && (c.length < 4 || +c[3] > .5)) return +c[0] + +c[1] + +c[2] < 380; } return false; };
+  const set = () => {
+    raf = 0; const y = Math.max(0, scrollY), d = Math.sign(y - last);
+    if (d && d !== dir) { dir = d; from = last; }              // turned round: measure from here
+    if (y <= 4) away = false; else if (dir > 0) away = true; else if (dir < 0 && from - y > 12) away = false;
+    last = y; bar.classList.toggle('away', away); bar.classList.toggle('gnd', y > 4); bar.classList.toggle('dk', dark());
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(set); };
+  addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+  bar.addEventListener('focusin', () => { if (bar.querySelector(':focus-visible')) { away = false; bar.classList.remove('away'); } });
+  set();
+})();
 
 /* ---------------- decode */
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=<>/';

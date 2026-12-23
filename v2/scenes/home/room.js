@@ -9,7 +9,7 @@ const H = window.HOME, { RM, SND, RADIO, CARDS, clamp, ss, seg, lerp, glow, fit 
 const $ = id => document.getElementById(id);
 const cv = document.querySelector('#room canvas.gl');
 const ROOM = (window.ROOM = { ok: false, start() {} });
-const ready = () => window.dispatchEvent(new Event('room-ready'));
+const ready = () => { ROOM.settled = true; window.dispatchEvent(new Event('room-ready')); };
 
 const NAMES = ['shell_rock', 'shell_steel', 'plinth', 'display', 'console_L', 'console_R', 'chair_1', 'chair_2', 'chair_3', 'props'];
 const PH = [1.0, 0.36, 0.15];                          // phosphor, as light on rock and steel
@@ -23,7 +23,7 @@ if (!renderer) ready();
 else init().catch(e => { console.warn('room', e); ROOM.ok = false; ready(); });
 
 async function init() {
-  renderer.setClearColor(0x030303, 1); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x0d0807, 1); renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.05, 60);
   const U = { uGlow: { value: 0 }, uFade: { value: 0 }, uTint: { value: new THREE.Vector3(...PH) } };
 
@@ -55,10 +55,28 @@ void main(){
   vec3 p=vW*.36,d=tri(p,w);float l=dot(d,vec3(.3,.59,.11));
   float up=dot(tri(p+vec3(.004,.006,.004),w),vec3(.3,.59,.11));          // the same stone a finger's width along: which way a facet leans
   float rake=clamp(1.+(l-up)*2.2,.72,1.28),crev=smoothstep(.1,.42,l);
-  float fl=w.y*step(0.,n.y*sign(2.-vW.y));                                // the floor is swept and walked on: flatter, quieter
-  vec3 alb=mix(d*2.3*mix(.3,1.,crev)*rake,mix(vec3(.9),d*2.3,.4)*mix(.6,1.,crev)*.62,fl);
-  vec3 b=min(texture2D(tBase,vLm).rgb*alb,1.)*uFade;vec3 g=texture2D(tGlow,vLm).rgb*alb*uTint*uGlow;
+  float fl=w.y*(1.-smoothstep(.12,.4,vW.y));                              // the floor is swept and walked on: flatter, quieter, the same red dust trodden in
+  vec3 alb=mix(d*2.5*mix(.3,1.,crev)*rake,mix(vec3(.66,.545,.47),d*2.5,.4)*mix(.6,1.,crev)*.6,fl);
+  // light that has bounced round a red room: just enough that no corner is a hole
+  vec3 lm=texture2D(tBase,vLm).rgb,bounce=vec3(.115,.098,.086);
+  vec3 q=vW-vec3(0.,2.3,-2.6);float fall=1./(1.+dot(q*q,vec3(.030,.055,.018)))*(1.-.5*smoothstep(4.6,5.6,vW.y));   // the lamps hang in the middle: the stone goes down into brown away from them
+  vec3 b=min((lm*mix(.45,1.,fall)+bounce*mix(.6,1.,fall))*alb,1.)*uFade;vec3 g=texture2D(tGlow,vLm).rgb*alb*uTint*uGlow;
   gl_FragColor=vec4(1.-(1.-b)*(1.-g),1.);}` });
+  // the two work lamps over the desks: each hangs in the dust it has always hung in, and that is all you see of it, a very faint cone
+  const cones = [], coneMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uFade: U.uFade, uT: { value: 0 } },
+    vertexShader: 'varying vec3 vN,vV,vP;varying float vY;void main(){vY=uv.y;vP=(modelMatrix*vec4(position,1.)).xyz;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+    fragmentShader: `uniform float uFade,uT;varying vec3 vN,vV,vP;varying float vY;
+float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){float e=pow(abs(dot(normalize(vN),normalize(vV))),2.4),d=1.-vY;   // 0 at the lamp, 1 where the desks are
+  float a=e*(.25+.75*exp(-d*3.2))*smoothstep(1.,.45,d)*smoothstep(0.,.04,d)*(.65+.7*n3(vP*1.5+vec3(uT*.05,uT*.03,-uT*.04)));
+  gl_FragColor=vec4(vec3(1.,.82,.56)*a*.2*uFade,1.);}` });
+  const shadeG = new THREE.CylinderGeometry(0.07, 0.36, 0.24, 28, 1, true), shadeO = new THREE.MeshBasicMaterial({ color: 0x1c211c }), shadeI = new THREE.MeshBasicMaterial({ color: 0xc79a5c, side: THREE.BackSide });
+  for (const X of [-1.6, 1.6]) {
+    const L = 3.5, r0 = 0.3, g = new THREE.CylinderGeometry(r0, r0 + L * 0.42, L, 48, 1, true); g.translate(0, -L / 2, 0); const c = new THREE.Mesh(g, coneMat); c.position.set(X, 4.38, -0.6); c.rotation.x = 0.1; c.renderOrder = 3;
+    const o = new THREE.Mesh(shadeG, shadeO), i = new THREE.Mesh(shadeG, shadeI); for (const m of [o, i]) { m.position.set(X, 4.52, -0.6); scene.add(m); }   // an enamel shade, as the lamps on the deck have
+    scene.add(c); cones.push(c);
+  }
   let crt = null; const desks = [];
   gl.scene.traverse(o => { if (!o.isMesh) return; const n = NAMES.includes(o.name) || o.name === 'crt_screen' ? o.name : (o.parent && o.parent.name) || o.name;
     if (n === 'crt_screen') { crt = o; return; }
@@ -103,10 +121,10 @@ void main(){
       if (p > 0.7) txt('MARKS \u00b7 SYSTEMS \u00b7 SITES \u00b7 FORM', bx + bw / 2, by + bh * 0.8, 1.15, 0.85, 1e9, 'center'); },
     crew(bx, by, bw, bh, p) { const rows = [['SIMON', 'DESIGNER'], ['MACHINES', 'THE REST'], ['YOU', 'NAVIGATOR']]; rows.forEach((r, i) => { if (p < 0.15 + i * 0.25) return; const Y = by + 1.5 + i * bh * 0.24; txt(r[0], bx + 1, Y, 1.9, 1); txt(r[1], bx + bw - 1, Y + 0.3, 1.3, 0.7, 1e9, 'right'); line([bx + 1, Y + 3.6, bx + bw - 1, Y + 3.6], 0.45, 0.1); }); }
   };
-  let card = 0, cardT = -1, crtKey = '';
+  let card = 0, cardT = -1, crtKey = '', whole = false;   // whole: the first card is already on the screen, because it was in the still
   function paint(now) {
     const tallL = H.tall(), c = CARDS[card], t = cardT < 0 ? -1 : (now - cardT) / 1000, R = RADIO.now(now);
-    const n = t < 0 ? 0 : RM ? 1e9 : Math.floor(t * 110), p = t < 0 ? 0 : RM ? 1 : clamp((t - 0.25) / 1.1);
+    const n = t < 0 ? 0 : RM || whole ? 1e9 : Math.floor(t * 110), p = t < 0 ? 0 : RM || whole ? 1 : clamp((t - 0.25) / 1.1);
     const key = [card, Math.min(n, 400), p.toFixed(2), tallL, R ? R.who + R.text + Math.min(R.n, 80) + R.a.toFixed(1) : ''].join('|'); if (key === crtKey) return; crtKey = key;
     x.globalCompositeOperation = 'source-over'; x.fillStyle = '#070302'; x.fillRect(0, 0, CW, CH);
     const g = x.createRadialGradient(CW / 2, CH / 2, CH * 0.1, CW / 2, CH / 2, CW * 0.6); g.addColorStop(0, 'rgba(255,90,38,.05)'); g.addColorStop(1, 'rgba(255,90,38,0)'); x.fillStyle = g; x.fillRect(0, 0, CW, CH);
@@ -134,7 +152,7 @@ void main(){
   let dip = 0, touched = false, lastAct = performance.now(), said = { more: false, end: false };
   function setCard(i, by) {
     if (i < 0 || i >= CARDS.length) { if (i >= CARDS.length && !said.end && !RADIO.busy()) { said.end = true; RADIO.say('Quarry', 'That\u2019s the briefing.', 1700); RADIO.say('Quarry', 'Boat\u2019s fuelled when you are.', 2600); hint = performance.now(); } else SND.play('tick_a', { gain: 0.25, rate: 0.7 }); return; }
-    card = i; cardT = performance.now(); dip = 1; SND.play('tick_b', { gain: 0.5, rate: 0.8 }); SND.play('tick_a', { gain: 0.25, rate: 1.3, when: 0.06 });
+    card = i; cardT = performance.now(); dip = 1; whole = false; SND.play('tick_b', { gain: 0.5, rate: 0.8 }); SND.play('tick_a', { gain: 0.25, rate: 1.3, when: 0.06 });
     $('scr').setAttribute('aria-label', `Briefing screen, card ${i + 1} of ${CARDS.length}: ${CARDS[i].title}. ${CARDS[i].scr} Press for the next card.`);
     if (by) $('say').textContent = `Card ${i + 1} of ${CARDS.length}. ${CARDS[i].title}. ${CARDS[i].scr}`;
   }
@@ -145,6 +163,7 @@ void main(){
   const drop = (X, Z) => { ray.set(new THREE.Vector3(X, 3, Z), down); const h = ray.intersectObjects(desks, false)[0]; return h ? { p: h.point.clone(), n: h.face.normal.clone().transformDirection(h.object.matrixWorld) } : { p: new THREE.Vector3(X, 1.0, Z), n: new THREE.Vector3(0, 1, 0) }; };
   const gtex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,224,160,1)'); r.addColorStop(0.25, 'rgba(255,200,110,.55)'); r.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const HOTS = {};
+  for (const c of cones) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 })); s.scale.setScalar(0.95); s.position.set(c.position.x, 4.4, -0.45); s.renderOrder = 4; scene.add(s); }
   function lampAt(id, X, Z) {
     const { p, n } = drop(X, Z), g = new THREE.Group(); g.position.copy(p).addScaledVector(n, 0.012);
     const bez = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.016, 18), new THREE.MeshBasicMaterial({ color: 0x23201c })); bez.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
@@ -214,7 +233,7 @@ void main(){
   const scr = $('scr');
   scr.addEventListener('click', e => { e.stopPropagation(); touched = true; lastAct = performance.now(); SND.init(); closeSheet(); setCard(card + 1, true); });
   addEventListener('keydown', e => {
-    if (!H.roomOn) return; if (e.key === 'Escape') return closeSheet();
+    if (!H.roomOn || !running) return; if (e.key === 'Escape') return closeSheet();
     if (e.target.closest && e.target.closest('#sheet')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { touched = true; lastAct = performance.now(); setCard(card + 1, true); } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { touched = true; lastAct = performance.now(); setCard(card - 1, true); }
   });
@@ -223,31 +242,44 @@ void main(){
 
   /* ----- camera: hold wide, one slow push to the reading position, then only a breath ----- */
   const SCR = new THREE.Vector3(0, 2.5, -3.85), P = new THREE.Vector3(), LK = new THREE.Vector3();
-  let W = 2, Hh = 2, pose = null;
+  let W = 2, Hh = 2, pose = null, spose = null;
+  // where the camera stands for a window of shape a (width / height): a the wide hold, b the reading position
+  function poseFor(a) {
+    const tl = a < 0.87;
+    // a phone stands close with a wide lens, so the desks fill the foot of the frame
+    const fov = Math.min(tl ? 96 : 80, 2 * Math.atan(Math.tan(25 * Math.PI / 180) * Math.max(1, 1.45 / a)) * 180 / Math.PI);
+    const th = Math.tan(fov * Math.PI / 360) * a, dist = F => 4.7 / (F * 2 * th);
+    const zw = Math.min(5.2, SCR.z + dist(tl ? 0.66 : 0.345)), zr = Math.min(zw, SCR.z + dist(tl ? 0.96 : 0.6));
+    return tl ? { fov, a: [0, 2.7, zw, 0, 2.5, SCR.z], b: [0, 2.42, zr, 0, 2.5, SCR.z] } : { fov, a: [0, 1.75, zw, 0, 2.42, SCR.z], b: [0, 2.02, zr, 0, 2.06, SCR.z] };
+  }
   function fitCam() {
     const r = cv.getBoundingClientRect(); W = Math.max(2, r.width); Hh = Math.max(2, r.height); const a = W / Hh, tl = a < 0.87;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, Hh, false);
-    // a phone stands close with a wide lens, so the desks fill the foot of the frame
-    const fov = Math.min(tl ? 96 : 80, 2 * Math.atan(Math.tan(25 * Math.PI / 180) * Math.max(1, 1.45 / a)) * 180 / Math.PI); cam.fov = fov; cam.aspect = a; cam.updateProjectionMatrix();
-    const th = Math.tan(fov * Math.PI / 360) * a, dist = F => 4.7 / (F * 2 * th);
-    const zw = Math.min(5.2, SCR.z + dist(tl ? 0.66 : 0.345)), zr = Math.min(zw, SCR.z + dist(tl ? 0.96 : 0.6));
-    pose = tl ? { a: [0, 2.7, zw, 0, 2.5, SCR.z], b: [0, 2.42, zr, 0, 2.5, SCR.z] } : { a: [0, 1.75, zw, 0, 2.0, SCR.z], b: [0, 2.02, zr, 0, 2.06, SCR.z] };
+    pose = poseFor(a); cam.aspect = a; cam.fov = pose.fov; cam.updateProjectionMatrix();
+    // the still's camera, cropped to this window the way object-fit: cover crops the still
+    const sa = tl ? 390 / 844 : 16 / 9; spose = poseFor(sa); if (a > sa) spose.fov = 2 * Math.atan(Math.tan(spose.fov * Math.PI / 360) * sa / a) * 180 / Math.PI;
     crtKey = ''; placeSheet(tl); HOTS.chart.move(tl ? -1.0 : -1.5); HOTS.send.move(tl ? 1.02 : 1.5);   // on a phone the lamps come in from the ends of the desks
   }
   new ResizeObserver(fitCam).observe(cv); fitCam();
   let mx = 0.5, my = 0.5, smx = 0.5, smy = 0.5; addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth; my = e.clientY / innerHeight; lastAct = performance.now(); } }, { passive: true });
 
-  let T0 = 0, running = false, instant = false; const HOLD = 1.3, PUSH = 7.5; const v = new THREE.Vector3();
+  let T0 = 0, running = false, instant = false, fromStill = false, greeted = false; const HOLD = 1.3, PUSH = 7.5; const v = new THREE.Vector3();
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame);
+    const ev = ROOM.dbg.ev != null ? ROOM.dbg.ev : fromStill ? ss(clamp((now - T0 - 900) / 2600)) : 1;   // 0 while the still is dissolving into us: nothing may move
     const t = (now - T0) / 1000, k = ROOM.dbg.k != null ? ROOM.dbg.k : instant ? 1 : ss(clamp((t - HOLD) / PUSH)); smx += (mx - smx) * 0.05; smy += (my - smy) * 0.05;
-    const a = pose.a, b = pose.b, br = RM ? 0 : 1;
+    const a = pose.a, b = pose.b, br = RM ? 0 : ev;
     P.set(lerp(a[0], b[0], k) + ((smx - 0.5) * 0.16 + Math.sin(now * 0.00021) * 0.012) * br, lerp(a[1], b[1], k) + ((0.5 - smy) * 0.07 + Math.sin(now * 0.00017) * 0.008) * br, lerp(a[2], b[2], k));
-    LK.set(lerp(a[3], b[3], k), lerp(a[4], b[4], k), lerp(a[5], b[5], k)); cam.position.copy(P); cam.lookAt(LK);
+    LK.set(lerp(a[3], b[3], k), lerp(a[4], b[4], k), lerp(a[5], b[5], k)); if (fromStill && ev < 1) { const c = spose.b; P.set(lerp(c[0], P.x, ev), lerp(c[1], P.y, ev), lerp(c[2], P.z, ev)); LK.set(lerp(c[3], LK.x, ev), lerp(c[4], LK.y, ev), lerp(c[5], LK.z, ev)); }
+    if (fromStill) { const f = lerp(spose.fov, pose.fov, ev); if (Math.abs(f - cam.fov) > 1e-4) { cam.fov = f; cam.updateProjectionMatrix(); } }
+    cam.position.copy(P); cam.lookAt(LK);
     // the tube takes power, then the first card
-    const on = instant ? clamp(t / 0.5) : seg(t, 0.5, 1.5); if (cardT < 0 && on >= 1) { setCard(0); RADIO.say('Quarry', 'Sit anywhere. This is who we are.', 3000); lastAct = now; }
-    dip *= 0.82; const fl = RM ? 1 : 0.955 + 0.045 * Math.sin(now * 0.021) * Math.sin(now * 0.0047);
-    U.uFade.value = instant ? clamp(t / 0.4) : clamp(t / 0.7); U.uGlow.value = on * (0.25 - dip * 0.1) * fl; crt.material.color.setScalar(on * fl * (1 - dip * 0.3));
+    const on = fromStill ? 1 : instant ? clamp(t / 0.5) : seg(t, 0.5, 1.5);
+    if (cardT < 0 && on >= 1) { if (fromStill) { cardT = now; whole = true; } else setCard(0); lastAct = now; }
+    if (!greeted && cardT >= 0 && (!fromStill || t > 1.4)) { greeted = true; RADIO.say('Quarry', 'Sit anywhere. This is who we are.', 3000); lastAct = now; }
+    coneMat.uniforms.uT.value = RM ? 3 : fromStill ? 3 + t : now / 1000;
+    dip *= 0.82; const fl = RM ? 1 : lerp(1, 0.955 + 0.045 * Math.sin(now * 0.021) * Math.sin(now * 0.0047), ev);
+    U.uFade.value = fromStill ? 1 : instant ? clamp(t / 0.4) : clamp(t / 0.7); U.uGlow.value = on * (0.25 - dip * 0.1) * fl; crt.material.color.setScalar(on * fl * (1 - dip * 0.3));
     paint(now);
     // untouched: Quarry says there is more, then the cards turn themselves
     if (cardT > 0 && !sheet.classList.contains('on')) { const idle = (now - Math.max(lastAct, cardT)) / 1000;
@@ -255,7 +287,7 @@ void main(){
       if (!touched && idle > 11 && card < CARDS.length - 1) setCard(card + 1); else if (!touched && idle > 11 && !said.end) setCard(card + 1); }
     // lamps: a slow breath; brighter for a while after the last card; stepped up under the pointer
     const nudge = hint && now - hint < 9000 ? 0.25 + 0.25 * Math.sin(now * 0.008) : 0;
-    for (const id in HOTS) { const h = HOTS[id]; h.lvl += Math.sign(h.want - h.lvl) * Math.min(Math.abs(h.want - h.lvl), 0.25); const l = h.lvl + (h.want < 1 && (id === 'chart' || id === 'send') ? nudge : 0) + (RM ? 0 : Math.sin(now * 0.0016 + id.length) * 0.04);
+    for (const id in HOTS) { const h = HOTS[id]; h.lvl += Math.sign(h.want - h.lvl) * Math.min(Math.abs(h.want - h.lvl), 0.25); const l = h.lvl + (h.want < 1 && (id === 'chart' || id === 'send') ? nudge : 0) + (RM ? 0 : Math.sin(now * 0.0016 + id.length) * 0.04 * ev);
       if (h.upd) h.upd(Math.min(1.1, l)); else if (h.paper) { h.halo.material.opacity = Math.max(0, (l - 0.5) * 0.5); h.jewel.material.color.setScalar(0.45 + 0.55 * Math.min(1, l)); }
       else { const m = id === 'sound' && SND.mode === 2 ? 0.45 : 1; h.jewel.material.color.setRGB(1.0 * l * m + 0.1, 0.84 * l * m + 0.04, 0.54 * l * m); h.halo.material.opacity = (0.25 + 0.75 * (l - 0.4) / 0.6) * m; h.halo.scale.setScalar(0.2 + 0.22 * l); }
       v.copy(h.at).project(cam); const ok = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; h.el.hidden = !ok; if (ok) h.el.style.transform = `translate(${((v.x + 1) / 2 * W).toFixed(1)}px,${((1 - v.y) / 2 * Hh).toFixed(1)}px)`; }
@@ -264,7 +296,7 @@ void main(){
     scr.style.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px)`; scr.style.width = (x1 - x0).toFixed(1) + 'px'; scr.style.height = (y1 - y0).toFixed(1) + 'px';
     renderer.render(scene, cam);
   }
-  ROOM.start = (o = {}) => { if (running) return; running = true; instant = !!o.instant; T0 = performance.now(); fitCam(); requestAnimationFrame(frame); };
-  ROOM.dbg = { k: null, cam, scene, desks, drop, HOTS, setCard, get card() { return card; }, renderer };
+  ROOM.start = (o = {}) => { if (running) return; running = true; fromStill = !!o.fromStill; instant = !!o.instant || fromStill; T0 = performance.now(); fitCam(); requestAnimationFrame(frame); };
+  ROOM.dbg = { k: null, ev: null, cam, scene, desks, drop, HOTS, setCard, get card() { return card; }, renderer };
   ROOM.ok = true; ready();
 }

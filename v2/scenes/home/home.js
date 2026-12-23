@@ -14,7 +14,7 @@
   if (RM) document.documentElement.classList.add('rm');
 
   // how we were sent here: 'home' plays the whole way in from the recall switch; 'about' is a direct link to the room
-  const ENTER = ROUTE.enter || Q.get('enter') || 'home';
+  const ENTER = ROUTE.enter || Q.get('enter') || 'home', ABOUT = ENTER === 'about' || Q.get('t') === 'room';
   let SEEN = false; try { SEEN = localStorage.getItem('boring-home') === '1'; } catch (_) {}
   if (Q.has('first')) SEEN = false;
   const CFG = Object.assign({ chart: '/', contact: null }, window.HOME_CFG || {}, ROUTE.chart ? { chart: ROUTE.chart } : {}, ROUTE.contact ? { contact: ROUTE.contact } : {});
@@ -211,15 +211,17 @@
     im.addEventListener('load', ok); im.addEventListener('error', bad);
     if (im.dataset.src) im.src = src; else if (im.complete) (im.naturalWidth ? ok() : bad()); });
   for (const f of ['guard2', 'guard3']) { const i = new Image(); i.src = '../seat/img/' + f + '.webp'; }
-  const povReady = Promise.all([...document.querySelectorAll('#pov img')].map(load));
-  let flyOK = false; const flyReady = povReady.then(() => Promise.all([...document.querySelectorAll('#fly img')].map(load))).then(() => { flyOK = true; });
+  // a direct landing in the room never sees the boat, so it never fetches it
+  const povReady = ABOUT ? Promise.resolve() : Promise.all([...document.querySelectorAll('#pov img')].map(load));
+  let flyOK = false; const flyReady = povReady.then(() => ABOUT ? [] : Promise.all([...document.querySelectorAll('#fly img')].map(load))).then(() => { flyOK = true; });
 
   /* ----- shots ----- */
-  const bg = $('bg'), canopy = $('cock'), orb = $('orb'), gate = orb.querySelector('.gate'), flyS = $('fly');
+  const bg = $('bg'), canopy = $('cock'), cImg = $('canopy'), orb = $('orb'), gate = orb.querySelector('.gate'), flyS = $('fly');
   const cyL = [...$('cy').children], drL = [...$('dr').children], dkI = $('dk').firstElementChild, day = $('day');
   const VP = { cy: [58, 44], dr: [51, 49], dk: [50, 63] }, AIM = [50, 50];
   for (const i of cyL) i.style.transformOrigin = `${VP.cy[0]}% ${VP.cy[1]}%`; for (const i of drL) i.style.transformOrigin = `${VP.dr[0]}% ${VP.dr[1]}%`; dkI.style.transformOrigin = `${VP.dk[0]}% ${VP.dk[1]}%`;
   const SMAX = 2.2;
+  const LIT = () => !!(window.SHAFT && SHAFT.ok);
   const put = (el, vp, s, dy = 0, pass = false) => { el.style.transform = `translate(${AIM[0] - vp[0]}%,${AIM[1] - vp[1] + dy}%) scale(${Math.min(s, SMAX).toFixed(4)})`; if (pass) el.style.opacity = 1 - seg(s, 1.72, SMAX); };
   let shot = 'pov', step = null, stepT0 = 0, started = false, done = false, skipped = false;
   let mx = 0.5, my = 0.5, smx = 0.5, smy = 0.5;
@@ -248,6 +250,7 @@
       }, f() { JUMP.draw('ride', 0); } },
     { n: 'orbit', shot: 'fly', d: RM ? 2.2 : FAST ? 2.4 : 3.8, in() {
         cls('sp'); op($('cy'), 0); op($('dr'), 0); op($('dk'), 0); op($('haze'), 0); op($('dark'), 0); orb.style.opacity = JOK() ? 0 : 1; $('flash').style.opacity = 0;
+        if (window.SHAFT) SHAFT.init({ force: Q.has('fx') });
         SND.rush(false); SND.loop('cabin', 0.45, 0.2); SND.loop('idle', 0.2, 0.4); if (RM) SND.play('thunk', { gain: 0.5, rate: 0.7 }); else { SND.thump(); shake = 0.6; } RADIO.say('Quarry', 'Door\u2019s open.', 2200);
       }, f(u, t) {
         if (JOK()) { JUMP.draw('out', t); op($('pale'), JUMP.pale(t)); orb.style.opacity = seg(t, 0.06, 0.34); } else streaks($('streak2'), RM ? 0 : 1 - ss(seg(t, 0, 0.45)), 29, 0.45);
@@ -272,29 +275,37 @@
         if (window.JUMP && JUMP.dispose) JUMP.dispose();
         cls('sun'); orb.style.opacity = 0; op($('dr'), 1); bg.style.rotate = '0deg'; SND.loop('wind', FAST ? 0.4 : 0.55, 0.5);
         if (FAST) { op($('haze'), 1); }
-      }, f(u) {
+      }, f(u, t) {
         const e = RM ? 0.1 : Math.pow(u, 1.9); op($('cy'), RM ? 0 : 1 - seg(u, 0, 0.16)); if (FAST) op($('haze'), 1 - ss(seg(u, 0, 0.28))); else op($('haze'), RM ? 0 : 0.5 * (1 - ss(seg(u, 0, 0.22))));
         put(drL[0], VP.dr, lerp(1.06, 1.5, e)); put(drL[1], VP.dr, lerp(1.06, 2.35, e), 0, true);
+        // the sun goes in past the edge of the slab, over our heads, and dies away in the dust inside
+        if (LIT()) { const el = SHAFT.el; if (el.parentNode !== $('dr')) { SHAFT.mount($('dr'), drL[1]); el.style.transformOrigin = drL[0].style.transformOrigin; } el.style.transform = drL[0].style.transform; SHAFT.draw({ t: (RM ? 1 : t) + 90, inside: 1, edge: -9, near: lerp(1.06, 2.35, e) / lerp(1.06, 1.5, e), sun: 1.08 * (1 - seg(u, 0.8, 1)), lamp: 0 }); }
         op($('dark'), RM ? 0 : seg(u, 0.8, 1) * 0.55); if (!RM && u > 0.82) cls('in');
       } },
     { n: 'deck', shot: 'fly', d: RM ? 4.2 : FAST ? 4.7 : 5.3, in() {
         cls('in'); op($('dk'), 1); op($('cy'), 0); orb.style.opacity = 0; op($('haze'), 0); SND.setLoop('wind', 0.16, 0.6); SND.setLoop('idle', 0.16, 1.5);
         const at = RM ? 0.2 : 0.5; setTimeout(() => SND.play('door', { gain: 0.95, bed: true }), at * 1000);
-        this.thud = at + 2.9; this.hit = false;
+        this.thud = at + 2.9; this.hit = false; this.lm = LIT() ? 1 : 0; this.t = 0;
       }, f(u, t) {
         const e = RM ? 1 : 1 - Math.pow(1 - u, 2.2); put(dkI, VP.dk, lerp(1.2, 1.4, e), -7);
         op($('dr'), RM ? 0 : 1 - seg(u, 0, 0.1)); op($('dark'), RM ? 0 : 0.55 * (1 - seg(u, 0, 0.14)));
-        // daylight from the door behind us lies down the middle of the deck, and narrows as the slab rolls across
-        const c = RM ? 1 : seg(t, 0.5, this.thud), cc = c * c * (3 - 2 * c), w = 46 * (1 - cc);
-        day.style.opacity = RM ? 0 : 0.85 * (1 - seg(c, 0.9, 1));
-        day.style.background = `linear-gradient(90deg,transparent ${50 - w + 12 * cc - 6}%,rgba(255,206,160,.2) ${50 - w + 12 * cc}%,rgba(255,214,176,.24) ${50 + w + 12 * cc}%,transparent ${50 + w + 12 * cc + 6}%)`;
-        dkI.style.filter = `brightness(${(RM ? 0.62 : lerp(1.12, 0.62, cc)).toFixed(3)})`;
+        // the slab rolls across behind us: the daylight narrows, swings over the rails and goes out with it, and the lamps are what is left
+        const c = RM ? 1 : seg(t, 0.5, this.thud), cc = c * c * (3 - 2 * c), cl = c * (0.55 + 0.45 * c), lit = LIT();   // cl: the slab itself, slow to start, and still rolling when it seats
+        this.lm += ((lit ? 1 : 0) - this.lm) * clamp((t - this.t) * 5); this.t = t; const lm = this.lm;   // if the light pass is dropped halfway the exposure eases over, it does not jump
+        if (lit) { const el = SHAFT.el; if (el.parentNode !== $('dk')) { SHAFT.mount($('dk'), day); el.style.transformOrigin = dkI.style.transformOrigin; } el.style.transform = dkI.style.transform;
+          SHAFT.draw({ t: (RM ? 1 : t) + 157, edge: lerp(-9.8, 5, cl), sun: 1 - seg(c, 0.985, 1), lamp: lerp(0.1, 0.3, cc), clear: tall() ? 0.75 : 0.6, set: 28.5 }); }
+        { const w = 46 * (1 - cc); day.style.opacity = RM ? 0 : 0.85 * (1 - seg(c, 0.9, 1)) * (1 - lm);
+          day.style.background = `linear-gradient(90deg,transparent ${50 - w + 12 * cc - 6}%,rgba(255,206,160,.2) ${50 - w + 12 * cc}%,rgba(255,214,176,.24) ${50 + w + 12 * cc}%,transparent ${50 + w + 12 * cc + 6}%)`; }
+        dkI.style.filter = `brightness(${(RM ? 0.66 : lerp(lerp(1.12, 0.7, lm), 0.66, cc)).toFixed(3)})`;
+        // (the eye is set for the sun while it is in here, so what it does not touch stays down)
+        // the same sun is on our own ribs and dash until the door cuts it off
+        cImg.style.transition = 'none'; cImg.style.filter = `brightness(${(RM ? 0.5 : lerp(0.9, 0.5, cc)).toFixed(3)}) saturate(${lerp(1.05, 0.8, cc).toFixed(3)})`;
         if (!this.hit && t >= this.thud) { this.hit = true; shake = 1; SND.stopLoop('wind', 0.4); RADIO.say('Quarry', 'Door\u2019s shut. Briefing room\u2019s lit.', 2400); }
       }, wait: () => roomReady }
   ].filter(s => !s.skip);
   let STEPS = [];
 
-  let roomReady = new Promise(r => { window.addEventListener('room-ready', r, { once: true }); });
+  let roomIn = false; const roomReady = new Promise(r => { if (window.ROOM && window.ROOM.settled) r(); else window.addEventListener('room-ready', r, { once: true }); }).then(() => { roomIn = true; });
   let stepI = -1, holding = false;
   async function nextStep() {
     if (done || holding) return; const s = STEPS[stepI];
@@ -305,30 +316,39 @@
   function frame(now) {
     smx += (mx - smx) * 0.06; smy += (my - smy) * 0.06; const flick = 0.94 + 0.06 * Math.sin(now * 0.021) * Math.sin(now * 0.0047);
     if (step && !done) {
-      const t = (now - stepT0) / 1000, u = clamp(t / step.d); step.f && step.f(u, t);
+      const t = held != null ? held : (now - stepT0) / 1000, u = clamp(t / step.d); step.f && step.f(u, t);
       if (shot === 'pov') { drawStrip(now, flick); if (!tall()) $('plate1').style.transform = `translate(-50%,-50%) scale(1.012) translate(${(0.5 - smx) * 0.5}%,${(0.5 - smy) * 0.4}%)`; }
       else if (shot === 'fly') { drawTube(now, flick); if (!RM) { bg.style.transform = `translate(${(0.5 - smx) * 1.1}%,${(0.5 - smy) * 0.9}%)`; canopy.style.transform = `scale(1.07) translate(${(smx - 0.5) * 0.5}%,${(smy - 0.5) * 0.4}%)`; } }
-      if (u >= 1 && !holding) nextStep();
+      if (u >= 1 && !holding && held == null) nextStep();
     }
     if (!done) requestAnimationFrame(frame);
   }
 
   /* ----- the cut to the room ----- */
   let roomOn = false;
+  // the finished room as a picture, taken from the live room's own camera: what a direct landing sees first
+  const STILL = document.querySelector('#room .still'), stillSrc = () => 'img/' + (tall() ? 'room_still_tall' : 'room_still') + '.webp';
+  const putStill = () => { const s = stillSrc(); if (STILL.getAttribute('src') !== s) STILL.src = s; };
   async function goRoom(cut) {
     if (roomOn) return; roomOn = true; done = true; step = null; RADIO.clear();
-    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.JUMP && JUMP.dispose) JUMP.dispose();
+    for (const l of ['wind', 'idle', 'cabin']) SND.stopLoop(l, 0.4); SND.rush(false); if (window.JUMP && JUMP.dispose) JUMP.dispose(); if (window.SHAFT) SHAFT.dispose();
     try { localStorage.setItem('boring-home', '1'); } catch (_) {}
-    const blk = $('cutblk'); blk.style.transition = 'none'; blk.style.opacity = 1;
-    await Promise.race([roomReady, wait(15000)]);
-    setShot('room'); B && B.word && B.word(''); B && B.at && B.at('/about');
-    const R = window.ROOM; if (R && R.ok) R.start({ instant: RM || ((cut || ENTER === 'about') && !Q.has('push')) }); else noGL();
+    // the live room may still be on its way: then the still stands in for it, at once, and is dissolved off when it comes
+    const still = ABOUT || (cut && !roomIn), blk = $('cutblk'), room = $('room'); blk.style.transition = 'none'; blk.style.opacity = still ? 0 : 1;
+    if (still) { putStill(); room.classList.add('stand'); addEventListener('resize', putStill); setShot('room'); B && B.at && B.at('/about'); }
+    await Promise.race([roomReady, wait(still ? 25000 : 15000)]);
+    if (!still) { setShot('room'); B && B.at && B.at('/about'); } B && B.word && B.word('');
+    const R = window.ROOM;
+    if (R && R.ok) {
+      const push = Q.has('push'); R.start({ fromStill: still && !push, instant: !push && (RM || cut) }); room.classList.add('live');
+      if (still) { await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))); STILL.style.transition = RM ? 'none' : 'opacity .8s ease'; STILL.style.opacity = 0; setTimeout(() => { room.classList.remove('stand'); removeEventListener('resize', putStill); }, RM ? 30 : 900); }
+    } else noGL();
     requestAnimationFrame(() => { blk.style.transition = RM ? 'none' : 'opacity .5s ease'; blk.style.opacity = 0; });
     SND.loop('room', 0.7, 1.5); SND.tube(true);
   }
   // instruments down: the room as a still, the briefing on paper, the ways out as lines on the sheet
   function noGL() {
-    document.documentElement.classList.add('nogl'); const st = document.querySelector('#room .still'); if (st.dataset.src) st.src = st.dataset.src;
+    document.documentElement.classList.add('nogl'); putStill(); addEventListener('resize', putStill);
     $('sheet').setAttribute('aria-hidden', 'false'); RADIO.say('Quarry', 'Screen\u2019s down. Read it on paper.', 4000);
   }
 
@@ -349,19 +369,25 @@
     if (B) B.go(p, { from: 'base' }); else location.href = p;
   }
 
-  window.HOME = { B, RM, CFG, CARDS, SND, RADIO, tall, clamp, ss, seg, lerp, wait, glow, fit, leave, ENTER,
+  let held = null;   // for looking at one moment: HOME.hold('deck', 1.9)
+  window.HOME = { B, RM, hold(n, t) { const i = STEPS.findIndex(s => s.n === n); if (i < 0) return false; if (stepI !== i) { stepI = i; step = STEPS[i]; if (step.shot !== shot) setShot(step.shot); step.in && step.in(); } held = t; return true; }, CFG, CARDS, SND, RADIO, tall, clamp, ss, seg, lerp, wait, glow, fit, leave, ENTER,
     progress(f) { roomP = f; setNeedle(); }, get roomOn() { return roomOn; }, state: () => ({ shot, step: step && step.n, i: stepI, done, roomOn }) };
 
   /* ----- start ----- */
   async function arrive() {
     if (started) return; started = true;
-    const sr = SND.init(); await Promise.race([sr || Promise.resolve(), wait(900)]);
-    if (ENTER === 'about' || Q.get('t') === 'room') { const sl = $('slate'), s = 'QRY-000 \u00b7 \u201cBRIEFING\u201d', w = HERSHEY.width(s, 16); sl.setAttribute('viewBox', `0 0 ${Math.ceil(w + 4)} 20`); sl.style.width = `min(70vw,${Math.ceil(w * 1.6)}px)`; sl.innerHTML = `<path d="${HERSHEY.d(s, 2, 2, 16)}"/>`; $('cutblk').style.opacity = 1; sl.style.opacity = 1; await wait(RM ? 600 : 1000); sl.style.opacity = 0; return goRoom(true); }
+    const sr = SND.init();
+    if (ABOUT) {   // one second of slate over the picture, top left, where a piece of work carries its own
+      const sl = $('slate'), s = 'QRY-000 \u00b7 \u201cBRIEFING\u201d', w = HERSHEY.width(s, 16); sl.setAttribute('viewBox', `0 0 ${Math.ceil(w + 4)} 20`); sl.firstElementChild.setAttribute('d', HERSHEY.d(s, 2, 2, 16)); $('slatebox').classList.add('on');
+      setTimeout(() => $('slatebox').classList.remove('on'), 1000); return goRoom(true);
+    }
+    await Promise.race([sr || Promise.resolve(), wait(900)]);
     await Promise.race([jumpReady, wait(2500)]); if (JOK()) JUMP.mount($('plate1'), 0.5, 0.2, $('plate1').querySelector('img.pl')); drawSkies(); STEPS = mkSteps();
     SND.loop('cabin', 0.45, 0.3); SND.loop('idle', 0.2, 0.5);
     requestAnimationFrame(frame); nextStep();
   }
   addEventListener('message', e => { if (e.data && e.data.bz === 'arrived') arrive(); });
   drawSkies(); drawNav(0, 0);
-  povReady.then(() => { B && B.ready(); arrive(); });
+  if (ABOUT) { putStill(); (STILL.decode ? STILL.decode().catch(() => {}) : Promise.resolve()).then(() => { B && B.ready(); arrive(); }); }
+  else povReady.then(() => { B && B.ready(); arrive(); });
 })();

@@ -448,7 +448,7 @@ void main(){
     // the world, larger and alive: slow drift and breathing scale
     const r = w * 0.36, ccx = px + w / 2 + Math.sin(T * 0.3) * 3, ccy = py + w * 0.46;
     const g = cx.createRadialGradient(ccx, ccy, r * 0.9, ccx, ccy, r * 1.35);
-    g.addColorStop(0, s.id === 'cryo' ? 'rgba(150,190,255,.25)' : s.id === 'rovner' ? 'rgba(255,200,140,.22)' : 'rgba(255,140,90,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    g.addColorStop(0, s.id === 'cryo' ? 'rgba(150,190,255,.25)' : s.id === 'rovner' ? 'rgba(110,170,180,.18)' : 'rgba(255,140,90,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     cx.fillStyle = g; cx.fillRect(px, py, w, w);
     drawPlanet(s, ccx, ccy, r * (1 + 0.02 * Math.sin(T * 0.5)), 1);
     if (0) { // navseat: no placeholder plate on the ship's display

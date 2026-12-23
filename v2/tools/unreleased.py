@@ -45,7 +45,10 @@ def brand():
 
 TRACES = ('case-tray dieline, flat', 'Plan and elevation of the tray', 'aria-label="A carton label', 'display tray. The mark',
           'Display tray, front wall', 'tray exterior', 'Case-tray dieline', 'Side panel, back 85.8', 'Flap corners, 45', 'Lock tab and floor slot',
-          'tan 10.4', '10.4°', '237.4', '505.1')
+          'tan 10.4', '10.4°')
+# The tray's own sizes, only where they are written as sizes ("237.4 by 67.2 mm", "237.4 MM", "505.1 × 238.8 mm"). The bare
+# digits are not a trace: cleared artwork is full of coordinates (the shot label has x="237.429682"), and it is never bent to pass.
+SIZES = re.compile(r'(?<![\d.])(?:237\.4|505\.1)(?!\d)\s*(?:mm\b|by\b|[×x]\s*\d)|(?<![\d.])(?:67\.2|238\.8)(?!\d)\s*mm\b', re.I)
 def check(top, building=()):
     bad = []
     for root, _, files in os.walk(top):
@@ -56,6 +59,7 @@ def check(top, building=()):
             if f.endswith(('.html', '.js', '.svg', '.json')) and 'vendor' not in rel:
                 t = open(fp, encoding='utf-8', errors='ignore').read()
                 bad += [rel + ': ' + pat for pat in TRACES if pat in t]
+                bad += [rel + ': ' + m.group(0) for m in SIZES.finditer(t)]
     if bad: sys.exit('tray or carton designs still present:\n  ' + '\n  '.join(bad))
     print('unreleased: clean')
 

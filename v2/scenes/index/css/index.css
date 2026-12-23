@@ -78,6 +78,12 @@ footer p{margin:0;max-width:34em;color:var(--w)}
 /* the initials float on the page itself: no card */
 .pv-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}
 .pv-a img.cur{opacity:1}
+.pv-h span{position:absolute;left:50%;top:0;height:100%;aspect-ratio:617/1000;transform:translateX(-50%)}
+.pv-h span>*,.pv-h b{position:absolute;inset:0;width:100%;height:100%}
+.pv-h .li{-webkit-mask:url(../img/website-mask.webp) center/contain no-repeat;mask:url(../img/website-mask.webp) center/contain no-repeat;mix-blend-mode:screen}
+.pv-h b{opacity:0}.pv-h.on b{opacity:1;transition:opacity .4s ease calc(.25s + var(--i)*.28s)}
+.pv-h .wk{opacity:0}.pv-h.on .wk{animation:wink 1.1s ease 1.9s}
+@keyframes wink{0%,100%{opacity:0}8%,55%{opacity:1}65%{opacity:0}}
 .pv-r,.pv-c{display:grid;place-items:center}
 .pv-r svg{width:76%;height:auto;overflow:visible}
 .pv-r .k{fill:#231f20}.pv-r .a,.pv-r .rl{fill:#be3426}
@@ -105,15 +111,15 @@ footer p{margin:0;max-width:34em;color:var(--w)}
 @keyframes up{to{transform:none}}
 
 /* touch: no hover, so each line carries its preview. The slot has the preview's own ground from the first paint, so it is never a gap */
-.g-a{background:url(../img/initial-a.webp) 50%/contain no-repeat}.g-a:has(.pv){background:none}.g-r{background:var(--cream)}.g-c{background:#fff}.g-img{background:#1a1a1a}
+.g-h{background:url(../img/website.webp) 50% 0/auto calc(100% - 40px) no-repeat}.g-h:has(.pv){background:none}.g-a{background:url(../img/initial-a.webp) 50%/contain no-repeat}.g-a:has(.pv){background:none}.g-r{background:var(--cream)}.g-c{background:#fff}.g-img{background:#1a1a1a}
 .g-b{background:linear-gradient(90deg,#000 25%,#fff 0 50%,#FFDD00 0 75%,#FD0000 0) 0 100%/100% 13% no-repeat #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .pv-img img{width:100%;height:100%;object-fit:cover;display:block}
 .touch .inl{display:block;position:relative;aspect-ratio:5/4;overflow:hidden;margin-top:calc(var(--fs)*.16)}
 .touch .inl .pv{position:absolute;inset:0}
 .touch .inl::after{content:"View";position:absolute;right:10px;bottom:10px;background:var(--y);color:#000;font-weight:700;font-size:11px;padding:7px 11px 6px;letter-spacing:.08em}
-.touch .inl.g-a{aspect-ratio:auto;height:0;padding:0 0 calc(100% + 40px);margin-top:calc(var(--fs)*.3);background-position:50% 0;background-size:auto calc(100% - 40px)}
-.touch .inl.g-a .pv{bottom:40px}
-.touch .inl.g-a::after{right:0;bottom:0}
+.touch .inl:is(.g-a,.g-h){aspect-ratio:auto;height:0;padding:0 0 calc(100% + 40px);margin-top:calc(var(--fs)*.3);background-position:50% 0;background-size:auto calc(100% - 40px)}
+.touch .inl:is(.g-a,.g-h) .pv{bottom:40px}
+.touch .inl:is(.g-a,.g-h)::after{right:0;bottom:0}
 .touch .inl.g-b::after{bottom:calc(13% + 10px)}
 @media (max-width:720px){
   :root{--fs:13.4vw}

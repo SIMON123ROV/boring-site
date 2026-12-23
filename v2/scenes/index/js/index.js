@@ -26,7 +26,7 @@ const SITE = 'https://boring-b399be.webflow.io';
     let M = Infinity;
     if (FINE) {
       const box = T.reduce((h, t) => h + t.offsetHeight, 0) / T.length / 100, px = (e, k) => parseFloat(getComputedStyle(e)[k]);
-      const rest = $('.top').offsetHeight + $('footer').offsetHeight + parseFloat(cs.paddingTop) + links.reduce((h, a) => h + $('.sm', a).offsetHeight + px(a, 'paddingTop') + px(a, 'paddingBottom') + 8, 0);
+      const rest = $('.top').offsetHeight + $('footer').offsetHeight + parseFloat(cs.paddingTop) + links.reduce((h, a) => h + $('.sm', a).offsetHeight + px(a, 'paddingTop') + px(a, 'paddingBottom') + 8 + px($('.t', a), 'marginTop'), 0);
       let lo = 34, hi = Math.max(...wide); for (let i = 0; i < 24; i++) { M = (lo + hi) / 2; if (wide.reduce((h, w) => h + Math.min(w, M) * box, 0) > innerHeight - rest) hi = M; else lo = M; } M = lo;
     }
     T.forEach((t, i) => t.style.setProperty('--fs', Math.min(wide[i], M).toFixed(2) + 'px'));
@@ -120,7 +120,7 @@ const SITE = 'https://boring-b399be.webflow.io';
 
   // ---------- start: drawable once the type is in (or after a short wait), then tell the shell
   if (JUMP) root.classList.add('in');
-  const fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('900 40px "neue-haas-grotesk-display"'), document.fonts.load('400 13px "news-gothic-std"')]).catch(() => {}) : Promise.resolve();
+  const fonts = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('40px "Dark College"'), document.fonts.load('20px "Helvetica Punk"')]).catch(() => {}) : Promise.resolve();
   Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]).then(() => {
     fit(); if (document.fonts) document.fonts.ready.then(fit);
     if (!JUMP) {

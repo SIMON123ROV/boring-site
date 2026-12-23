@@ -3,31 +3,31 @@
 @font-face{font-family:"EB Garamond";src:url(../../rovnerweb/fonts/EBG-R.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"EB Garamond";src:url(../../rovnerweb/fonts/EBG-I.woff2) format("woff2");font-style:italic;font-display:swap}
 @font-face{font-family:Montserrat;src:url(../../rovnerweb/fonts/Mont-R.woff2) format("woff2");font-display:swap}
-:root{--cream:#f5efe6;--wine:#68001e;--brick:#bf311a;--ink:#0a0000;--brass:#b8913f;--lgold:#f2c98a;
+:root{--cream:#f5efe6;--wine:#68001e;--brick:#bf311a;--ink:#0a0000;--brass:#b8913f;
   --d:"GFS Didot",Didot,"Bodoni 72",serif;--g:"EB Garamond",Garamond,Georgia,serif;--u:Montserrat,"Helvetica Neue",Arial,sans-serif;
-  --out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1);--pad:clamp(20px,3.2vw,60px);--acc:var(--brick);--end:var(--wine);--pill:var(--cream)}
-.plain{--d:"neue-haas-grotesk-display","Helvetica Neue","Arial Black",Arial,sans-serif;--g:var(--u);--acc:#fff;--end:#000;--pill:#fff}
+  --out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1);--pad:clamp(20px,3.2vw,60px);--end:var(--wine);--pill:var(--cream)}
+.plain{--g:var(--u);--end:#000;--pill:#fff}
 *{box-sizing:border-box}
 html{background:#fff;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:20px/1.4 var(--g);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}img,svg{display:block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+:focus-visible{outline:3px solid var(--hi);outline-offset:0;box-shadow:0 0 0 5px #000}   /* the black edge keeps it visible on cream */
 
 #bar{position:fixed;left:var(--pad);top:18px;z-index:40;transition:transform .5s var(--out)}
 #bar.off{transform:translateY(-80px)}
 #bar .bk{font:400 12px/1 var(--u);letter-spacing:.14em;text-transform:uppercase;display:inline-block;padding:15px 16px 14px;color:var(--ink);background:var(--pill);clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);transition:background .25s,color .25s}
-#bar .bk::before{content:"\2190\00a0\00a0"}
-#bar .bk:hover{background:var(--brick);color:#fff}
+#bar .bk::before{content:"\2190\00a0";font-family:Helvetica,Arial,sans-serif;font-weight:700}
+#bar .bk:hover,#bar .bk:focus-visible{background:var(--hi);color:#000}
 
 /* a screen. The first stops short, so the next one is always showing under it */
 .pc{position:relative;display:block;height:100vh;height:100svh;min-height:480px;overflow:hidden;isolation:isolate}
 .pc:first-child{height:84vh;height:84svh}
-.pc:focus-visible{outline-offset:-8px}
-.nm{position:absolute;left:var(--pad);bottom:calc(clamp(6px,1.6vh,20px) + .13em);margin:0;font:400 clamp(72px,15.6vw,330px)/.92 var(--d);letter-spacing:-.02em;margin-left:-.04em;z-index:3;white-space:nowrap}
-.plain .nm{font-weight:900;text-transform:uppercase;letter-spacing:-.03em}
+.pc:focus-visible{outline:0;box-shadow:none}
+.pc:focus-visible::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 0 6px var(--hi),inset 0 0 0 8px #000}
+.nm{position:absolute;left:var(--pad);bottom:calc(clamp(6px,1.6vh,20px) + .13em);margin:0;font:400 clamp(72px,15vw,320px)/.92 var(--big);letter-spacing:0;margin-left:-.04em;z-index:3;white-space:nowrap}
 /* the site's own arrow; it draws back and points when the screen is under the pointer */
-.go{position:absolute;right:var(--pad);bottom:clamp(26px,5vh,58px);width:clamp(54px,5.6vw,108px);aspect-ratio:44/20;z-index:3;background:var(--acc);-webkit-mask:var(--ar) 100% 50%/100% 100% no-repeat;mask:var(--ar) 100% 50%/100% 100% no-repeat;--ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20' preserveAspectRatio='xMaxYMid slice'%3E%3Cpath d='M0,9 H3 L5,7 L7,9 H33 V5 L44,10 L33,15 V11 H7 L5,13 L3,11 H0 Z'/%3E%3C/svg%3E");transition:transform .6s var(--out)}
+.go{position:absolute;right:var(--pad);bottom:clamp(26px,5vh,58px);width:clamp(54px,5.6vw,108px);aspect-ratio:44/20;z-index:3;background:var(--hi);-webkit-mask:var(--ar) 100% 50%/100% 100% no-repeat;mask:var(--ar) 100% 50%/100% 100% no-repeat;--ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20' preserveAspectRatio='xMaxYMid slice'%3E%3Cpath d='M0,9 H3 L5,7 L7,9 H33 V5 L44,10 L33,15 V11 H7 L5,13 L3,11 H0 Z'/%3E%3C/svg%3E");transition:transform .6s var(--out)}
 @media (hover:hover){.pc:hover .go{transform:translateX(14px)}}
 
 /* the website: one of its own page headers. The house stands under a taller sky, the name is set in it,
@@ -35,7 +35,7 @@ a{color:inherit;text-decoration:none}img,svg{display:block}
 .o-raccoons{background:var(--cream);--w:max(104vw,min(147vw,232vh))}
 .o-raccoons img{position:absolute;right:0;bottom:calc(var(--w)*-.176);width:var(--w);height:auto;max-width:none;-webkit-mask:linear-gradient(#0000,#000 4%),linear-gradient(270deg,#0000,#000 .8%);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 4%),linear-gradient(270deg,#0000,#000 .8%);mask-composite:intersect;transform:scale(.93);transform-origin:79.4% 47%}
 .o-raccoons.seen img{transform:none;transition:transform 9s cubic-bezier(.22,.6,.25,1)}
-.o-raccoons .nm{bottom:calc(var(--w)*.2483 + .36em);font-size:calc(var(--w)*.095);line-height:0}
+.o-raccoons .nm{bottom:calc(var(--w)*.2483 + .27em);font-size:calc(var(--w)*.095);line-height:0}
 .o-raccoons .go{bottom:calc(var(--w)*.262)}
 
 /* the alphabet: its own name, spelled in the real initials, each letter changing its company in turn */
@@ -58,7 +58,8 @@ a{color:inherit;text-decoration:none}img,svg{display:block}
 .on .mk .dm{animation:dia 7s linear .6s infinite both}
 @keyframes rule{0%{transform:scaleX(0);animation-timing-function:cubic-bezier(.16,1,.3,1)}14%,88%{transform:none;animation-timing-function:cubic-bezier(.65,0,.35,1)}96%,100%{transform:scaleX(0)}}
 @keyframes dia{0%{transform:scale(0);animation-timing-function:cubic-bezier(.34,1.5,.5,1)}7%,91%{transform:scale(1);animation-timing-function:ease-in}98%,100%{transform:scale(0)}}
-.lgo{position:absolute;left:50%;top:44%;width:min(66vw,1200px);transform:translate(-50%,-50%);clip-path:inset(0 100% 0 0)}
+.o-logo .nm{font-size:clamp(72px,13vw,280px)}
+.lgo{position:absolute;left:56%;top:40%;width:min(60vw,1100px);transform:translate(-50%,-50%);clip-path:inset(0 100% 0 0)}
 .on .lgo{clip-path:inset(0 -1% 0 0);transition:clip-path 1.2s var(--io) .1s}
 .o-image{background:#111;color:#fff}.o-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
@@ -66,27 +67,28 @@ a{color:inherit;text-decoration:none}img,svg{display:block}
 #end{background:var(--end);color:var(--cream);text-align:center;padding:clamp(56px,12vh,130px) var(--pad) clamp(34px,7vh,80px)}
 #end p{margin:0 0 clamp(20px,3.6vh,40px);font:italic 400 clamp(20px,1.7vw,28px)/1 var(--g)}
 .nx{display:inline-block;transition:opacity .3s}
-.nx img{width:min(64vw,760px);height:auto}.nx b{font:400 clamp(60px,12vw,220px)/1 var(--d)}
+.nx img{width:min(64vw,760px);height:auto}.nx b{font:400 clamp(44px,11.5vw,220px)/1.05 var(--big)}
 .nx:hover{opacity:.72}
 .rl{display:flex;align-items:center;justify-content:center;gap:16px;margin:clamp(34px,6vh,68px) auto clamp(18px,3vh,34px)}
 .rl i{flex:0 1 220px;height:5px;border:solid var(--brass);border-width:1px 0}.rl b{width:9px;height:9px;background:var(--brick);transform:rotate(45deg)}
 .plain .rl{visibility:hidden}
 #end nav{display:flex;justify-content:center;gap:6px 48px;flex-wrap:wrap;font:400 19px/1.3 var(--g)}
 #end nav a{padding:12px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 11px)/100% 1px no-repeat;transition:color .25s}
-#end nav a:hover{color:var(--lgold)}
+#end nav a:hover{color:var(--hi)}
 
 @media (max-width:720px){
-  .nm{font-size:24vw;bottom:auto;top:84px}
+  .nm{font-size:20vw;bottom:auto;top:84px}
   .go{bottom:22px;width:58px}
   .o-raccoons{--w:387vw}
   .o-raccoons img{right:-29.8vw;bottom:auto;top:calc(84px + 28.7vw)}
-  .o-raccoons .nm{font-size:24vw;line-height:.92;bottom:auto;top:84px}
+  .o-raccoons .nm{font-size:20vw;line-height:.92;bottom:auto;top:84px}
   .o-raccoons .go{bottom:auto;top:calc(84px + 28vw)}
   .sp{grid-template:repeat(4,1fr)/repeat(2,1fr);padding:0 2vw}
   .o-initials .go{display:none}
   .mk{width:86vw;top:52%}
   .o-mark .nm,.o-logo .nm,.o-image .nm{top:auto;bottom:calc(10px + .13em)}
-  .lgo{width:78vw}
+  .lgo{width:78vw;left:50%}
+  .o-logo .nm{font-size:20vw}
   #end nav{flex-direction:column;align-items:center}
 }
 @media (prefers-reduced-motion:reduce){

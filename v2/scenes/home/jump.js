@@ -151,6 +151,7 @@ try {
   // how white the snap is at t seconds into 'in', and how pale the drop-out flash at t seconds into 'out' (the page lays these over the glass)
   J.white = t => 0.62 * sm(T.in - 0.03, T.in + 0.015, t) * (1 - sm(T.in + 0.015, T.in + 0.085, t));
   J.pale = t => 0.3 * Math.exp(-Math.pow((t - 0.05) / 0.04, 2));
+  J.hide = () => { cv.style.visibility = 'hidden'; };
   J.dispose = () => { if (dead) return; dead = true; J.ok = false; try { cv.remove(); rt.dispose(); sg.dispose(); R.dispose(); R.forceContextLoss(); } catch (_) {} };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!dead) { dead = true; J.ok = false; cv.remove(); document.documentElement.classList.remove('jgl'); } });
   J.ok = true; document.documentElement.classList.add('jgl');

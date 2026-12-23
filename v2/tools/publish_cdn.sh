@@ -19,4 +19,4 @@ S=v2/scenes
 # nothing uncleared ships: check exactly what is in HEAD
 T=$(mktemp -d); git archive HEAD v2/scenes | tar -x -C "$T"; python3 v2/tools/unreleased.py --check "$T/v2/scenes"; rm -rf "$T"
 # One bundle: the film, the jump, the index, the project page, the pieces and what the pieces share (_piece). (scenes/brand is kept for its rebuild and does not ship.)
-mk cdn-a v2/shell/boring.js v2/shell/jump.js v2/vendor/three/three.module.min.js $S/title $S/index $S/project $S/_piece $S/cryologo $S/rovnerweb $S/alphabet $S/logo
+mk cdn-a v2/shell/boring.js v2/shell/jump.js v2/vendor/three/three.module.min.js $S/title $S/index $S/project $S/_piece $S/_type $S/cryologo $S/rovnerweb $S/alphabet $S/logo

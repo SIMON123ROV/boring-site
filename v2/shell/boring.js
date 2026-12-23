@@ -19,6 +19,7 @@
 
   /* ---------- the routes: the works, the film, and the index for everything else ---------- */
   const WORK = {
+    '/rovner-co/website': { scene: 'rovnerweb', title: 'Rovner & Co · Website — Boring' },
     '/rovner-co/alphabet': { scene: 'alphabet', title: 'Rovner & Co · Alphabet — Boring' },
     '/rovner-co/logo': { scene: 'logo', title: 'Rovner & Co · Logo — Boring' },
     '/cryo/logo': { scene: 'cryologo', title: 'CRYO · Logo — Boring' }

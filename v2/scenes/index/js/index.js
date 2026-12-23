@@ -2,8 +2,9 @@
    To add a piece of work, add one entry to WORK. Numbering, sizing, the hover preview and the phone slot follow from it.
      client  shown in the same big type, quieter     piece  the work itself
      note    a few factual words                     path   the route (BORING.go, or a plain link without the shell)
-     pv      a preview built below ('a' alphabet, 'r' Rovner logo, 'c' CRYO logo, 'b' brand), or an image path such as 'img/site.webp' */
+     pv      a preview built below ('a' alphabet, 'r' Rovner logo, 'c' CRYO logo, 'b' brand, 'h' Rovner website), or an image path such as 'img/site.webp' */
 const WORK = [
+  { client: 'Rovner & Co', piece: 'Website', note: 'Desktop and phone', path: '/rovner-co/website', pv: 'h' },
   { client: 'Rovner & Co', piece: 'Alphabet', note: 'Illustrated initials', path: '/rovner-co/alphabet', pv: 'a' },
   { client: 'Rovner & Co', piece: 'Logo', note: 'Wordmark, rule, diamond', path: '/rovner-co/logo', pv: 'r' },
   { client: 'CRYO', piece: 'Logo', note: 'Wordmark', path: '/cryo/logo', pv: 'c' }
@@ -59,7 +60,7 @@ const SITE = 'https://boring-b399be.webflow.io';
     if (previews) return previews;
     return previews = new Promise(ok => { const s = document.createElement('script'); s.src = 'js/previews.js'; s.onload = () => { build(window.INDEX_PREVIEWS); ok(); }; s.onerror = ok; document.head.appendChild(s); });
   }
-  const FREE = ['a'];   // previews that float on the page itself, without a card
+  const FREE = ['a', 'h'];   // previews that float on the page itself, without a card
   const timers = new WeakMap();
   function play(pv, on) {
     if (!pv) return;
@@ -70,6 +71,8 @@ const SITE = 'https://boring-b399be.webflow.io';
   function build(P) {
     const W = 76.58, H = 8.29, g = .0444 * W, t = W / 180, ds = .0333 * W, dg = .0444 * W, y = H + g, half = ds * Math.SQRT1_2;
     const PV = {
+      // the site's own hero: the tower lights floor by floor, then she winks
+      h: () => `<div class="pv pv-h"><span><img src="img/website.webp" alt=""><i class="li">${[[65.7, 100], [49.1, 65.7], [29.1, 49.1], [5.1, 29.1], [0, 5.1]].map(([t, b], i) => `<b style="--i:${i};clip-path:inset(${t}% 0 ${100 - b}% 0);background:linear-gradient(to top,rgba(255,214,150,.66) ${100 - b}%,rgba(255,214,150,0) ${(100 - b + .85 * (b - t)).toFixed(1)}%)"></b>`).join('')}</i><img class="wk" src="img/website-wink.webp" alt=""></span></div>`,
       a: () => `<div class="pv pv-a">${P.initials.map((u, i) => `<img src="${u}" alt="" decoding="async"${i ? '' : ' class="cur"'}>`).join('')}</div>`,
       r: () => `<div class="pv pv-r"><svg viewBox="0 0 ${W} ${(y + half).toFixed(3)}">${P.rovner.split('|').map((d, i) => d[0] === '*' ? `<path class="a gl" style="--i:${i}" d="${d.slice(1)}"/>` : `<path class="k gl" style="--i:${i}" d="${d}"/>`).join('')}<rect class="rl ll" x="0" y="${y - t / 2}" width="${W / 2 - dg}" height="${t}"/><rect class="rl lr" x="${W / 2 + dg}" y="${y - t / 2}" width="${W / 2 - dg}" height="${t}"/><g transform="rotate(45 ${W / 2} ${y})"><rect class="rl dm" x="${W / 2 - ds / 2}" y="${y - ds / 2}" width="${ds}" height="${ds}"/></g></svg></div>`,
       c: () => `<div class="pv pv-c"><img src="img/cryo-logo.svg" alt=""></div>`,

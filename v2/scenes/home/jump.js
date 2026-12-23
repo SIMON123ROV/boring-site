@@ -63,6 +63,9 @@ void main(){
 }`;
 const COMP_FS = `varying vec2 vP; uniform sampler2D uTex; uniform vec2 uRes,uOff; uniform float uA,uRad;
 void main(){vec3 c=texture2D(uTex,vP*.5+.5).rgb; float r=length((vP-uOff)*uRes/min(uRes.x,uRes.y));
+  // the grade through the ball's glass: the effect is untouched, only its colour is brought toward the warm cockpit
+  float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l),.42)*vec3(1.04,.99,.93);
+  c=mix(c,vec3(1.,.95,.86)*max(l,.82),exp(-r*r*5.)*.85);                 // a warm-white core where it all converges
   float A=uA*(1.-smoothstep(uRad*.55,uRad,r)); gl_FragColor=vec4(c*A,A);}`;
 
 // seconds: the stars stretch for IN, snap; the tunnel is ridden for as long as the caller likes; OUT is the drop-out

@@ -11,7 +11,10 @@
   // jsDelivr serves a GitHub commit only while the whole tree stays under 50 MB, so the scenes ship in two pinned
   // bundles: the arrival (its ship models are big) in one, everything else in the other
   const BASE_B = ((me && me.dataset.baseB) || BASE).replace(/\/?$/, '/');
-  const baseOf = s => (s === 'arrival' ? BASE_B : BASE);
+  const BASE_C = ((me && me.dataset.baseC) || BASE).replace(/\/?$/, '/');
+  const baseOf = s => (s === 'arrival' ? BASE_B : s === 'canopy' || s === 'landing' ? BASE_C : BASE);
+  // scenes still being finished are switched on here one at a time as they are published
+  const LIVE = Object.assign({ home: false, canopy: true, landing: false }, window.BORING_LIVE || {});
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -36,16 +39,19 @@
       let seen = false; try { seen = localStorage.getItem('boring-seen') === '1'; } catch (_) {}
       const again = new URLSearchParams(qs || '').has('intro');
       return seen && !again ? { path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' } : { path: '/', scene: 'title', title: 'Boring' }; }
+    if (p === '/about' && LIVE.home) return { path: '/about', scene: 'home', route: { enter: 'about', chart: '/' }, title: 'About — Boring' };
     if (p === '/site-index' || p === '/index') return { path: '/site-index', scene: null, index: true, title: 'Index — Boring' };
     const [, a, b] = p.split('/'), pr = PROJ[a];
     if (!pr) return null;   // not a page of this site (the old About, Contact and episode pages keep their own behaviour)
+    if (!b && pr.slug === 'cryo' && LIVE.canopy) return { path: p, scene: 'canopy', route: { base: '/cryo', project: 'cryo', projectName: pr.name }, title: pr.name + ' — Boring' };
     if (!b) return { path: p, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
-    const K = pr.kinds[b]; if (!K) return { path: '/' + pr.slug, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
+    const K = pr.kinds[b]; if (!K) return resolve('/' + pr.slug); if (0) return { path: '/' + pr.slug, scene: 'arrival', route: { project: pr.arrival, base: '/' + pr.slug, projectName: pr.name }, title: pr.name + ' — Boring' };
     const viewer = VIEWERS[pr.slug + '/' + b] || 'soon';
     const no = Object.keys(pr.kinds).indexOf(b) + 1;
     const vr = { project: pr.arrival, projectName: pr.name, cat: K, label: K, title: TITLES[K], no, home: true };
     const t = pr.name + ' · ' + TITLES[K] + ' — Boring';
     // CRYO's kinds of work each have a monument first; Rovner & Co cuts straight to the viewer for now
+    if (pr.slug === 'cryo' && LIVE.landing) return { path: p, scene: viewer, route: vr, title: t, site: b };
     if (pr.slug === 'cryo') return { path: p, scene: 'monument', route: { ...vr, monument: true }, then: { scene: viewer, route: vr }, title: t };
     return { path: p, scene: viewer, route: vr, title: t };
   }
@@ -263,7 +269,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     addEventListener('pointerdown', e => { if (!radio.contains(e.target)) open(false); }, true);
     const CATS = { cryo: 'CRY-001', rovner: 'RVN-002' };
     function set(res) {
-      const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'seat' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
+      const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'landing' ? 'none' : sc === 'seat' || sc === 'home' || sc === 'canopy' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
       root.dataset.ui = kind; open(false); showMode();
       for (const e of ui.querySelectorAll('[data-hz]')) if (!e.firstChild) hz(e, e.dataset.hz, 9);
       rec.hidden = sc === 'intro' || sc === 'warroom';
@@ -312,6 +318,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     for (const k of ['pushState', 'replaceState']) { const o = win.history[k].bind(win.history); win.history[k] = (...a) => { try { return o(...a); } catch (_) {} }; }
     // the viewers' own Back (top left) leaves the work the same way Home does
     win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
+    if (S.scene === 'landing') win.addEventListener('keydown', e => { if (e.key === 'Escape') next(S); });
     CUR.attach(win, S);
     for (const ev of ['pointerdown', 'keydown']) win.addEventListener(ev, () => { MUSIC.kick(); if (ev === 'pointerdown') UI.shutRadio(); }, true);
     if (S.scene === 'title') {   // the film's own Spotify call is answered with the shell's embed
@@ -331,8 +338,8 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     win.BORING = {
       route: S.route || {}, slug: slugOf,
       get muted() { return muted; }, onMute(fn) { muteFns.add(fn); S.muteFns.add(fn); },
-      go: p => go(p), next: () => next(S), home: () => home(), ready: () => S.ready(),
-      word: w => CUR.say(w), cut: () => {}, mute: m => { setMuted(!!m); UI.showMode(); }, music: on => MUSIC.set(on), get musicOn() { return MUSIC.want; },
+      go: (p, o) => go(p, o), land: m => land(m), recall: () => home(), at: p => { try { history.replaceState({ bz: 1 }, '', p); if (curRes) curRes = { ...curRes, path: p }; } catch (_) {} }, next: () => next(S), home: () => home(), ready: () => S.ready(),
+      word: w => CUR.say(w), cut: () => {}, mute: m => { setMuted(!!m); let k = 'all'; try { k = localStorage.getItem('boring-sound') || 'all'; } catch (_) {} const on = !m && k === 'all'; if (on !== MUSIC.want) MUSIC.set(on); UI.showMode(); }, music: on => MUSIC.set(on), get musicOn() { return MUSIC.want; },
       dive: k => go(((S.route && S.route.base) || '') + '/' + slugOf(k), { from: 'dive' })
     };
   };
@@ -370,7 +377,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     UI.set(res);
     // the Rovner & Co viewers have their own Back (top left), which plays the same return
     const home = !!(res && res.scene && !['intro', 'warroom', 'return', 'alphabet', 'logo'].includes(res.scene));
-    const film = !!res && (res.scene === 'title' || res.scene === 'seat');   // no web controls here: the seat has its own instruments
+    const film = !!res && ['title', 'seat', 'home', 'canopy', 'landing'].includes(res.scene);   // no web controls here: the seat has its own instruments
     bHome.hidden = !home;
     bOrbit.hidden = !(res && PAST.includes(res.scene) && !FINE);
     chrome.classList.toggle('hide', !res || res.index || res.scene === 'return' || film);
@@ -394,8 +401,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     if (S && S.scene !== (cur && cur._bz.scene)) return;
     if (res.scene === 'title') return tilt(res);
     if (res.scene === 'intro') return show({ ...res, scene: 'warroom' }, { veil: 'white', veilFrom: 0.95, veilMs: 1100, ms: 0 });
-    if (res.scene === 'return') return show({ path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' }, { ms: 500 });
-    if (res.then) return show({ ...res, scene: res.then.scene, route: res.then.route, then: null }, { ms: 900 });
+    if (res.then) return show({ ...res, scene: res.then.scene, route: res.then.route, then: null }, { ms: res.scene === 'landing' ? 300 : 900 });
   }
   async function tilt(res) {
     const pre = preSeat; preSeat = null; let f = null;
@@ -420,38 +426,34 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     try { f.contentWindow.postMessage({ bz: 'arrived' }, '*'); } catch (_) {}
     prefetch(curRes);
   }
+  const WORK = s => SLATE.includes(s) || s === 'monument' || s === 'landing';
+  function land(msg) {
+    const res = msg && resolve(msg.path); if (!res || !res.scene) return;
+    history.pushState({ bz: 1 }, '', res.path);
+    // the first time down to a site the lander's approach plays; after that, and with reduced motion handled by the player itself, straight to the work
+    if (LIVE.landing && msg.first && !msg.direct) return show({ path: res.path, scene: 'landing', route: { cat: msg.site, site: msg.site }, then: { scene: res.scene, route: res.route }, title: res.title }, { ms: 0 });
+    return show(res, { ms: 260 });
+  }
   function go(path, opt = {}) {
-    const res = resolve(path); if (!res) { location.href = path; return; }
+    let res = resolve(path); if (!res) { location.href = path; return; }
+    if (opt.from === 'base' && res.path === '/') res = { path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' };   // from the base, the chart: never the title film again
     const url = res.url || res.path;
     if ((location.pathname.replace(/\/+$/, '') || '/') + (res.url ? location.search : '') !== url.replace(/\/+$/, '') || opt.replace || (!res.url && location.search && res.path === '/')) history[opt.replace ? 'replaceState' : 'pushState']({ bz: 1 }, '', url);
-    const how = opt.from === 'dive' ? { ms: 350 } : res.scene === 'arrival' ? { veil: 'black', veilMs: 500, ms: 0 } : {};
+    if (res.scene === 'canopy') { res.route = { ...res.route }; if (curRes && curRes.scene === 'seat') res.route.tail = false; if (opt.back) res.route.back = true; }
+    const how = opt.from === 'dive' ? { ms: 350 } : res.scene === 'canopy' ? { ms: 0 } : res.scene === 'arrival' ? { veil: 'black', veilMs: 500, ms: 0 } : {};
     return show(res, how);
   }
-  // Home: the viewer switches off like a tube, a red cut to the war room set, the screen redraws, push in, the war room
-  let homing = false;
+  // Home, the recall: from anywhere, the short jump back to Quarry and the briefing room (the home scene plays it)
   async function home() {
-    if (homing) return; homing = true;
-    const id = ++navId; history.pushState({ bz: 1 }, '', '/');
-    curRes = { path: '/', scene: 'return', title: 'Boring' }; document.title = 'Boring'; setChrome(curRes); removeIndex();
-    const old = cur;
-    const loading = getHTML('return').then(() => openScene('return', {}, id));
-    if (old && !RM) {
-      old.style.transition = 'transform .38s cubic-bezier(.6,0,.9,.4), filter .38s'; old.style.filter = 'brightness(2.6)'; old.style.transform = 'scale(1,.006)';
-      await wait(380); ret.style.opacity = 1;
-      old.style.transition = 'transform .3s cubic-bezier(.6,0,.9,.4)'; old.style.transform = 'scale(.004,.006)';
-      await wait(300); old.style.opacity = 0; dot.style.transition = 'opacity .3s'; dot.style.opacity = 1;
-      await wait(320); dot.style.opacity = 0;
-    }
-    let f = null; try { f = await loading; } catch (e) { console.warn(e); } homing = false;
-    if (!f && id === navId) { ret.style.opacity = 0; return show({ path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' }, { ms: 400 }); }   // the return reel could not load: go home anyway
-    if (!f || id !== navId) { ret.style.opacity = 0; return; }
-    f._res = curRes; ret.style.opacity = 0;
-    await swap(f, { ms: 0, veil: 'red', veilMs: 260 });
+    if (curRes && curRes.scene === 'home') return;
+    history.pushState({ bz: 1 }, '', '/');
+    if (!LIVE.home) return show({ path: '/', scene: 'seat', route: { direct: true }, title: 'Boring' }, { ms: 400 });
+    return show({ path: '/', scene: 'home', route: { enter: 'home', chart: '/' }, title: 'Boring' }, { ms: RM ? 0 : 260 });
   }
   bHome.addEventListener('click', () => home());
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !bHome.hidden && curRes && curRes.scene !== 'monument') home(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !bHome.hidden && ['slate', 'float'].includes(root.dataset.ui) && curRes && curRes.scene !== 'monument' && curRes.scene !== 'intro' && curRes.scene !== 'warroom') home(); });
   addEventListener('message', e => { if (e.data === 'boring:home') home(); });
-  addEventListener('popstate', () => { const r = resolve(location.pathname + location.search); if (r) show(r, { ms: 400 }); else location.reload(); });
+  addEventListener('popstate', () => { const r = resolve(location.pathname + location.search); if (!r) return location.reload(); if (r.scene === 'canopy') { r.route = { ...r.route, back: !!(curRes && WORK(curRes.scene)) }; return show(r, { ms: 0 }); } show(r, { ms: 400 }); });
 
   // warm the cache for where a visitor is likely to go next
   const warmed = new Set();
@@ -461,12 +463,14 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     later(() => {
       if (res.scene === 'title' && curRes === res && !preSeat) { const id = navId; preSeat = { id, p: openScene('seat', {}, id, true).catch(() => null) }; }
       if (res.scene === 'title') { getHTML('seat').catch(() => {}); for (const u of ['img/pov.webp', 'img/est.webp', 'img/quarry.webp', 'img/boat.webp', 'chart.js', 'hershey.js']) warm(BASE + 'scenes/seat/' + u); }
-      if (res.scene === 'seat') getHTML('arrival');
+      if (res.scene === 'seat') { if (LIVE.home) getHTML('home').catch(() => {});
+        if (LIVE.canopy) { getHTML('canopy').catch(() => {}); for (const u of ['world.js', 'core.js', 'scan.js', 'img/plate.webp', 'img/ice-col-1k5.webp', 'img/ice-bump-1k.webp']) warm(BASE_C + 'scenes/canopy/' + u); warm(BASE_C + 'vendor/three/three.module.min.js'); } else getHTML('arrival'); }
+      if (res.scene === 'canopy' && LIVE.landing) getHTML('landing').catch(() => {});
       if (res.scene === 'intro') { getHTML('warroom'); warm(BASE + 'scenes/warroom/w.js'); }
       if (res.scene === 'warroom') getHTML('arrival');
       if (res.scene === 'arrival') { getHTML('monument'); }
       if (res.scene === 'monument') getHTML((res.then && res.then.scene) || 'soon');
-      if (['brand', 'cryologo', 'alphabet', 'logo', 'soon', 'arrival', 'monument'].includes(res.scene)) { getHTML('return'); getHTML('arrival'); warm(BASE + 'scenes/return/room/warroom.js'); warm(BASE + 'scenes/return/journey.js'); warm(BASE + 'vendor/three/three.module.min.js'); }
+      if (['brand', 'cryologo', 'alphabet', 'logo', 'soon', 'arrival', 'monument'].includes(res.scene)) { if (LIVE.home) getHTML('home').catch(() => {}); warm(BASE + 'vendor/three/three.module.min.js'); }
     });
   }
 
@@ -542,7 +546,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       old.style.transformOrigin = `${x}px ${y}px`; root.classList.add('pull');
       requestAnimationFrame(() => { old.style.transform = 'scale(.04)'; old.style.opacity = '0'; });
     }
-    const res = resolve(path); history.pushState({ bz: 1 }, '', res.path); getHTML('arrival').catch(() => {});
+    const res = resolve(path); if (res.scene === 'canopy') res.route = { ...res.route, back: true }; history.pushState({ bz: 1 }, '', res.path); getHTML(res.scene).catch(() => {});
     await wait(RM ? 0 : 720);
     const p = show(res, { ms: 0 }); await p; root.classList.remove('pull'); orbiting = false;
   }
@@ -560,7 +564,7 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       if (!t || !t.closest) return { k: 'empty' };
       const c = t.closest(CTL); if (c) return { k: 'ctl', el: c };
       const hot = t.closest('[style*="cursor: pointer"]'); if (hot) return { k: 'hot' };
-      if (frameScene === 'seat') { const d = t.closest('[data-hot]'); return { k: d && d.dataset.hot && d.dataset.hot !== 'home' ? 'hot' : 'empty' }; }
+      if (frameScene === 'seat' || frameScene === 'canopy') { const d = t.closest('[data-hot]'); return { k: d && d.dataset.hot && d.dataset.hot !== 'home' ? 'hot' : 'empty' }; }
       if (frameScene === 'monument') { const w = win.innerWidth, h = win.innerHeight; return (x > w * .24 && x < w * .76 && y > h * .16 && y < h * .84) ? { k: 'work' } : { k: 'empty' }; }
       if (/^(img|video|canvas|svg|picture|iframe|path|rect|circle|text|g|polygon|line)$/i.test(t.tagName) || (t.closest && t.closest('svg'))) return { k: 'work' };
       const d = win.document;
@@ -585,8 +589,8 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
       btn = q.k === 'ctl'; home = PAST.includes(sc) && q.k === 'empty' && !orbiting;
       word = '';
       if (home) word = '';
-      else if (q.k === 'ctl') word = q.el && q.el.matches('#bar a.bk') ? 'Home' : (q.el && q.el.dataset.bzWord) || (sc === 'seat' && q.el.tagName !== 'A' ? '' : 'Open');
-      else if (q.k === 'hot') word = sc === 'warroom' ? 'Jump' : sc === 'seat' ? 'Plot' : 'Open';
+      else if (q.k === 'ctl') word = q.el && q.el.matches('#bar a.bk') ? 'Home' : (q.el && q.el.dataset.bzWord) || ((sc === 'seat' || sc === 'canopy' || sc === 'home') && q.el.tagName !== 'A' ? '' : 'Open');
+      else if (q.k === 'hot') word = sc === 'warroom' ? 'Jump' : sc === 'seat' ? 'Plot' : sc === 'canopy' ? 'Land' : 'Open';
       else if (sc === 'intro') word = 'Scroll';
       else if (sc === 'warroom' || sc === 'arrival') word = '';
       el.classList.toggle('rv', projOf(res) === 'rovner');
@@ -617,8 +621,8 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
         const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-3, 2, 2.5); sc3.add(sun); sc3.add(new THREE.HemisphereLight(0x8fa4c8, 0, .12));
         const tl = new THREE.TextureLoader(); tl.setCrossOrigin('anonymous');
         const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: 0, bumpScale: 1.2 });
-        tl.load(BASE + 'scenes/return/img/ice-col-2k.webp', t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
-        tl.load(BASE + 'scenes/return/img/ice-bump.webp', t => { mat.bumpMap = t; mat.needsUpdate = true; });
+        tl.load(BASE + 'shell/img/ice-col-2k.webp', t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
+        tl.load(BASE + 'shell/img/ice-bump.webp', t => { mat.bumpMap = t; mat.needsUpdate = true; });
         moon = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), mat); moon.rotation.z = .35; sc3.add(moon);
         const atm = new THREE.Mesh(new THREE.SphereGeometry(1.06, 48, 32), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
           vertexShader: 'varying vec3 n,v;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',

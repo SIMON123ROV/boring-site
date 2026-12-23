@@ -9,9 +9,9 @@
 (() => {
   const SITES = {
     logo:  { name: 'the approach beacon',   focus: 33 },   // focus: where the ship sits across the frame (%), kept in view on a phone
-    '3d':  { name: 'the shield generator',  focus: 40 },
+    '3d':  { name: 'the shield generator',  focus: 30 },
     web:   { name: 'the relay bunker',      focus: 32 },
-    brand: { name: 'the supply depot',      focus: 33 }
+    brand: { name: 'the supply depot',      focus: 27 }
   };
   const B = window.BORING, R = (B && B.route) || {}, Q = new URLSearchParams(location.search);
   const slug = s => String(s || '').toLowerCase().replace(/\s+/g, '-');

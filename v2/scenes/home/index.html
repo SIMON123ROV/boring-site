@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quarry — Boring</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://use.typekit.net/agk7yrf.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.min.js"}}</script>
+<style>
+/* Coming home, and the briefing room. Three voices only: the title face for section titles, the reading face for what a
+   person wrote (the briefing sheet), Hershey strokes (drawn on canvas) for everything a machine says. */
+:root{color-scheme:dark;--void:#060708;--bone:#E9E2D3;--ph:#FF5A26;--bronze:#A8743F;--lamp:#ffd58a;
+  --title:"neue-haas-grotesk-display","Helvetica Neue",Helvetica,Arial,sans-serif;--read:"news-gothic-std","News Gothic MT","Franklin Gothic Book",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--void);color:var(--bone);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+#film{position:fixed;inset:0;overflow:hidden;background:#000}
+.shot{position:absolute;inset:0;visibility:hidden;overflow:hidden}
+.shot.on{visibility:visible}
+/* a 16:9 plate that covers the window */
+.plate{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);transform:translate(-50%,-50%);will-change:transform}
+.plate>img.pl,.plate canvas.sky,.plate canvas.streak{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas.sky{background:var(--void)}
+
+/* ---- 17 · the seat: the recall is thrown ---- */
+#disp{position:absolute;left:32.06%;top:25.88%;width:34.52%;height:45.82%;border-radius:9%/12%;overflow:hidden;background:#010203}
+#disp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#disp .glass{position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(110% 70% at 22% 6%,rgba(255,255,255,.09),transparent 42%),radial-gradient(60% 40% at 85% 96%,rgba(255,255,255,.035),transparent 60%);box-shadow:inset 0 0 2.2vw rgba(0,0,0,.9),inset 0 0 .5vw rgba(0,0,0,.8)}
+#spill{position:absolute;left:24%;top:16%;width:51%;height:66%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(50% 50% at 50% 52%,rgba(255,90,38,.16),transparent 72%)}
+#strip{position:absolute;left:37.0%;top:82.36%;width:25.85%;height:6.28%;display:block}
+.spr{position:absolute;display:block;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none}
+#knob{left:72.978%;top:67.32%;width:7.904%;height:15.163%;background-image:url(../seat/img/knob0.webp)}
+#guard{left:81.691%;top:58.562%;width:8.235%;height:25.882%;background-image:url(../seat/img/guard2.webp)}
+#needle{position:absolute;left:89.816%;top:59.61%;width:0;height:0;pointer-events:none;transform:rotate(-128deg);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+#needle::before{content:"";position:absolute;left:-.07vw;bottom:-.25vw;width:.14vw;height:1.55vw;background:#1c1a17;border-radius:1px;box-shadow:.05vw .05vw .1vw rgba(0,0,0,.4)}
+#needle::after{content:"";position:absolute;left:-.22vw;top:-.22vw;width:.44vw;height:.44vw;border-radius:50%;background:#2a2622}
+.tall #needle::before{left:-.25vw;bottom:-.9vw;width:.5vw;height:5.4vw}.tall #needle::after{left:-.8vw;top:-.8vw;width:1.6vw;height:1.6vw}
+#pov .p2{display:none}.tall #pov .p2{display:block}
+#flash{position:absolute;inset:0;background:#dfe9ff;opacity:0;pointer-events:none;z-index:6}
+
+/* ---- the canopy: what is outside moves behind the painted ball ---- */
+#bg{position:absolute;inset:-1.5%;will-change:transform}
+#bg>*{position:absolute}
+#bg canvas.sky,#bg canvas.streak{inset:0;width:100%;height:100%}
+#orb{inset:0;will-change:transform;transform-origin:50% 78%}
+#orb .quarry{position:absolute;left:-14%;width:128%;top:52%;display:block}
+#orb .under{position:absolute;left:-14%;width:128%;top:calc(52% + 39%);height:60%;background:linear-gradient(#1c0d06,#0d0603)}
+#orb .rim{position:absolute;left:0;right:0;top:44%;height:30%;background:radial-gradient(90% 100% at 50% 100%,rgba(255,120,60,.22),rgba(255,90,40,.05) 50%,transparent 70%);mix-blend-mode:screen}
+#orb .gate{position:absolute;left:40.5%;top:13.5%;width:20%;filter:brightness(.95) saturate(.75);will-change:transform}
+.lay{inset:0;opacity:0;will-change:opacity}
+.lay img{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform;backface-visibility:hidden}
+#day{position:absolute;inset:0;mix-blend-mode:screen;opacity:0;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 38%,#000 62%);mask-image:linear-gradient(transparent 38%,#000 62%)}
+#haze{inset:0;opacity:0;background:radial-gradient(120% 90% at 50% 60%,#e7a277,#b86a48 45%,#6e3423 100%)}
+#dark{inset:0;background:#000;opacity:0}
+#cock{position:absolute;inset:0;transform-origin:50% 100%;transform:scale(1.07);will-change:transform}
+#canopy{position:absolute;inset:0;width:100%;height:100%;display:block;transition:filter 1.2s ease}
+.jumpgl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#pale{inset:0;background:#e6efff;opacity:0}
+#fly.tun #canopy{filter:brightness(1.3) saturate(.7) hue-rotate(-14deg);transition:filter .12s}
+#fly.sp #canopy{filter:brightness(.82) saturate(.9)}
+#fly.sun #canopy{filter:brightness(1.5) saturate(1.15) sepia(.18)}
+#fly.in #canopy{filter:brightness(.5) saturate(.8)}
+#tube{position:absolute;left:40.7%;top:89.4%;width:18.6%;height:10.6%;display:block;border-radius:14% 14% 0 0/36% 36% 0 0}
+#tubeglow{position:absolute;left:33%;top:78%;width:34%;height:26%;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(50% 50% at 50% 70%,rgba(255,90,38,.2),transparent 72%)}
+
+/* ---- 18b · the briefing room ---- */
+#room{background:#030303}
+#room canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#room .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.nogl #room canvas.gl{display:none}.nogl #room .still{display:block}
+#hots{position:absolute;inset:0;pointer-events:none}
+.hot{position:absolute;left:0;top:0;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;pointer-events:auto;outline:0;touch-action:manipulation}
+.hot:focus-visible{box-shadow:0 0 0 2px var(--lamp),0 0 16px rgba(255,213,138,.55)}
+.hot[hidden]{display:none}
+#scr{position:absolute;left:0;top:0;pointer-events:auto;outline:0;border-radius:3%/6%;touch-action:manipulation}
+#scr:focus-visible{box-shadow:0 0 0 2px var(--lamp)}
+/* the briefing sheet: the same briefing on paper, in the reading face. The accessible way round. */
+#sheet{position:absolute;left:6%;bottom:0;width:min(34%,470px);min-width:320px;max-height:86%;overflow:auto;background:#ddd4c0;color:#1b1a17;padding:26px 28px 34px;transform:translateY(108%) rotate(-1.2deg);transition:transform .42s steps(7);box-shadow:0 -6px 30px rgba(0,0,0,.6);z-index:6;font:400 19px/1.42 var(--read);user-select:text;-webkit-user-select:text;visibility:hidden}
+#sheet.on{transform:translateY(3%) rotate(-1.2deg);visibility:visible}
+#sheet.was{visibility:visible}
+#sheet::before{content:"";position:sticky;display:block;left:50%;top:-20px;width:64px;height:26px;margin:-34px auto 12px;border-radius:4px;background:linear-gradient(#8f8a80,#55514a);box-shadow:0 2px 3px rgba(0,0,0,.5)}
+#sheet svg.mark{width:104px;fill:#1b1a17;display:block;margin:2px 0 8px}
+#sheet .k{display:block;height:11px;margin:0 0 14px}
+#sheet .k path{fill:none;stroke:#1b1a17;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#sheet h2{font:900 34px/1 var(--title);letter-spacing:-.02em;text-transform:uppercase;margin:0 0 14px}
+#sheet p{margin:0 0 12px;max-width:62ch}
+#sheet .go{margin-top:18px;border-top:1px solid rgba(27,26,23,.35);padding-top:8px}
+#sheet .go a{display:block;color:inherit;text-decoration:none;padding:7px 0;border-bottom:1px solid rgba(27,26,23,.2)}
+#sheet .go a:hover,#sheet .go a:focus-visible{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+#sheet a:focus-visible{outline:2px solid #1b1a17;outline-offset:3px}
+.tall #sheet{left:3%;width:94%;min-width:0;max-height:58%;font-size:18px;padding:22px 22px 30px}
+.nogl #sheet{transform:translateY(3%) rotate(-1.2deg);visibility:visible}
+
+/* one film over everything that isn't work: lifted black, grain, a breath of weave, vignette */
+#lift{position:absolute;inset:0;background:#0a0a0b;mix-blend-mode:lighten;pointer-events:none;z-index:8}
+#grain{position:absolute;inset:-64px;pointer-events:none;z-index:9;opacity:.085;mix-blend-mode:overlay;background-size:256px 256px}
+#vig{position:absolute;inset:0;pointer-events:none;z-index:9;background:radial-gradient(115% 95% at 50% 50%,transparent 58%,rgba(0,0,0,.5) 100%)}
+#cutblk{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7}
+#slate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;overflow:visible}
+#slate path{fill:none;stroke:rgba(255,90,38,.85);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,90,38,.6))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ---- phone, portrait ---- */
+.tall #pov .plate{left:0;top:0;transform:none;width:268.8vw;height:151.2vw;margin-left:calc(50vw - 132.57vw);margin-top:calc(16vw - 39.13vw)}
+.tall #pov .p1{position:absolute;left:0;top:0;width:100%;height:calc(16vw + 97.5vw);overflow:hidden}
+.tall #pov .p2{position:absolute;left:0;right:0;top:calc(16vw + 97.5vw);bottom:0;overflow:hidden;border-top:2px solid #2a1c10;box-shadow:0 -8px 18px rgba(0,0,0,.65)}
+.tall #pov .p2 .plate{width:353.3vw;height:198.7vw;margin-left:-253.3vw;margin-top:0;top:auto;bottom:calc(-198.7vw * (1 - .885))}
+.tall #spill{display:none}
+@media (prefers-reduced-motion:reduce){#sheet{transition:none}#canopy{transition:none}}
+.rm #cock{transform:scale(1.07)}
+</style>
+</head>
+<body>
+<div id="film">
+  <!-- 17 · INT. NAVIGATOR BALL: the recall is thrown -->
+  <section class="shot on" id="pov" aria-label="The navigator's seat. The red recall switch is thrown; the display plots a course home to Quarry.">
+    <div class="p1"><div class="plate" id="plate1">
+      <canvas class="sky" id="sky1"></canvas><canvas class="streak" id="streak1"></canvas>
+      <img class="pl" src="../seat/img/pov.webp" alt="">
+      <div id="spill"></div>
+      <div id="disp"><canvas id="nav"></canvas><div class="glass"></div></div>
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div id="ctl"><i class="spr" id="knob"></i><i class="spr" id="guard"></i><div id="needle"></div></div>
+    </div></div>
+    <div class="p2"><div class="plate" id="plate2"><img class="pl" src="../seat/img/pov.webp" alt=""></div></div>
+    <div id="flash"></div>
+  </section>
+  <!-- 17–18 · THROUGH THE CANOPY: the jump home, Quarry, the canyon, the door, the deck -->
+  <section class="shot" id="fly" aria-label="Through the glass of the navigator ball: the red world Quarry and the derelict gate, then a red rock canyon, a rock door standing open in the cliff, and the dark deck inside as the door closes behind.">
+    <div class="plate" id="plate3">
+      <div id="bg">
+        <canvas class="sky" id="sky2"></canvas><canvas class="streak" id="streak2"></canvas>
+        <div id="orb"><img class="gate" data-src="../seat/img/gate.webp" alt=""><div class="under"></div><img class="quarry" data-src="../seat/img/quarry.webp" alt=""><div class="rim"></div></div>
+        <div class="lay" id="cy"><img data-src="img/canyon0.webp" alt=""><img data-src="img/canyon1.webp" alt=""><img data-src="img/canyon2.webp" alt=""></div>
+        <div class="lay" id="dr"><img data-src="img/door0.webp" alt=""><img data-src="img/door1.webp" alt=""></div>
+        <div class="lay" id="dk"><img data-src="img/deck.webp" alt=""><div id="day"></div></div>
+        <div id="pale"></div><div id="haze"></div><div id="dark"></div>
+      </div>
+      <div id="cock"><img id="canopy" data-src="img/canopy.webp" alt=""><div id="tubeglow"></div><canvas id="tube" aria-hidden="true"></canvas></div>
+    </div>
+  </section>
+  <!-- 18b · INT. QUARRY: THE BRIEFING ROOM (ABOUT) -->
+  <section class="shot" id="room" aria-label="The briefing room inside Quarry: two consoles, two chairs and a big screen showing the briefing.">
+    <canvas class="gl"></canvas>
+    <img class="still" data-src="img/room_still.webp" alt="">
+    <div id="hots">
+      <button id="scr" type="button" aria-label="Briefing screen: next card" data-bz-word="Next"></button>
+      <button class="hot" id="h-sheet" type="button" aria-label="Briefing sheet: read it on paper" aria-expanded="false" aria-controls="sheet" data-bz-word="Read"></button>
+      <button class="hot" id="h-chart" type="button" aria-label="Back to Brass Two and the chart" data-bz-word="Chart"></button>
+      <button class="hot" id="h-send" type="button" aria-label="The transmitter: contact" data-bz-word="Send"></button>
+      <button class="hot" id="h-sound" type="button" aria-label="Sound selector: all" data-bz-word="Sound"></button>
+    </div>
+    <aside id="sheet" aria-label="Briefing sheet" aria-hidden="true">
+      <svg class="mark" viewBox="0 0 48.46 9.59" role="img" aria-label="Boring"><path d="M0,0h5.65c1.52,0,2.63.88,2.63,2.46,0,1.14-.18,1.9-1.34,2.31v.04c1.13.38,1.34,1.06,1.34,2.18,0,1.66-.98,2.6-2.63,2.6H0V0ZM4.89,3.55c0-.44-.37-.48-.72-.48h-.77v.95h.71c.3,0,.78-.07.78-.47ZM4.89,6.14c0-.4-.47-.47-.78-.47h-.71v.95h.82c.36,0,.67-.05.67-.48Z"/><path d="M8.82,7.35V2.49c0-1.31,1.04-2.49,2.39-2.49h3.21c1.49,0,2.59,1.01,2.59,2.52v4.86c0,1.42-1.69,2.22-2.93,2.22h-2.54c-1.38,0-2.72-.71-2.72-2.24ZM13.52,5.53v-1.27c0-.38-.01-1.06-.55-1.06s-.54.67-.54,1.06v1.4c0,.36.07.88.54.88.53,0,.55-.62.55-1.01Z"/><path d="M17.68,0h5.42c1.5,0,2.81.86,2.81,2.47v1.51c0,1.07-.79,2-1.8,2.28l.04.04h2.65V0h3.51v9.59h-6.61c-.67,0-1.1-.36-1.55-.83l-1-1.04v1.87h-3.48V0ZM22.65,3.79c0-.61-.54-.56-1.01-.56h-.49v1.25h.49c.56,0,1.01,0,1.01-.68Z"/><path d="M31.27,0h3.38l1.77,2.76V0h3.53v9.59h-3.51l-1.66-2.69v2.69h-3.51V0Z"/><path d="M40.74,7.39V2.53c0-1.28.84-2.53,2.22-2.53h4.25v3.41h-2.18c-.83,0-.89,1.04-.89,1.64,0,.94.16,1.28,1.09,1.28v-2.18h3.24v5.44h-4.91c-1.34,0-2.82-.67-2.82-2.21Z"/></svg>
+      <svg class="k" id="sheetk" aria-hidden="true"></svg>
+      <h2>Who we are</h2>
+      <div id="sheetp"></div>
+      <nav class="go" aria-label="From the briefing room">
+        <a href="/" data-act="chart">Back to the boat and the chart</a>
+      </nav>
+    </aside>
+  </section>
+  <div id="cutblk"><svg id="slate" aria-hidden="true"></svg></div><div id="lift"></div><div id="grain"></div><div id="vig"></div>
+</div>
+<p class="sr" id="say" aria-live="polite"></p>
+<script src="hershey.js"></script>
+<script src="home.js"></script>
+<script type="module" src="jump.js"></script>
+<script type="module" src="room.js"></script>
+</body>
+</html>

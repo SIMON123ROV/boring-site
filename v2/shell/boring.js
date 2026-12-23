@@ -2,14 +2,19 @@
    Every Webflow page loads this one file. It takes over the window, reads the URL and shows the right piece: the title film,
    the index of the work, or one of the works. Each piece is self-contained, served from this repo through jsDelivr and
    shown in a full-bleed same-origin frame, so it keeps its own fonts, styling and interactions exactly as designed.
-   The path: the film, one beat of the lightspeed jump, the index, the work. A returning visitor starts at the index.
-   Moving between pieces never reloads the page. The works are real addresses; every other address goes to the index.
+   The path: the film, one beat of the lightspeed jump, the list of projects, a project, its pieces. A returning visitor
+   starts at the list. Moving about never reloads the page. Projects and pieces are real addresses; every other address goes
+   to the list.
 
-   What a piece gets: window.BORING = { route, go(path), home(), replay(), next(), ready(), musicOn }.
-     index   route.enter: 'jump' straight out of the jump (it starts from black; with route.hold it stays black until the shell calls its
-             INDEX_ENTER() at the cut), otherwise absent;
-             route.from: the work it was reached from. It calls ready() when it can be drawn. replay() plays the film again;
-             the logo (.lg) is wired to it here unless the index already makes it a link or a button. */
+   What a page gets: window.BORING = { route, go(path), home(), replay(), next(), ready(), musicOn }.
+     go('/')  the list, always (never the film); go('/rovner-co') the project; go('/rovner-co/logo') a piece.
+     index    route.enter: 'jump' straight out of the jump (it starts from black; with route.hold it stays black until the shell
+              calls its INDEX_ENTER() at the cut), otherwise absent. route.from: the project just left ('/rovner-co', '/cryo'),
+              whether from its page or one of its pieces. replay() plays the film again; the logo (.lg) is wired to it here
+              unless the index already makes it a link or a button.
+     project  route.project: 'rovner-co'; route.name; route.from: the piece just left ('/rovner-co/logo'), or absent.
+     a piece  route.project. Its link back is its own if #bar a.bk has a real address, otherwise the shell points it at the project.
+     Everywhere route.page is the exact address just left. A page calls ready() when it can be drawn. */
 (() => {
   if (window.__BORING_SHELL) return; window.__BORING_SHELL = 1;
   const me = document.currentScript;
@@ -17,7 +22,12 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  /* ---------- the routes: the works, the film, and the index for everything else ---------- */
+  /* ---------- the routes: the film, the list of projects, a project, its pieces; the list for everything else ---------- */
+  // a project with `scene` has a page of its own; one without goes straight to its only piece (`to`)
+  const PROJECT = {
+    '/rovner-co': { scene: 'project', name: 'Rovner & Co' },
+    '/cryo': { to: '/cryo/logo', name: 'CRYO' }
+  };
   const WORK = {
     '/rovner-co/website': { scene: 'rovnerweb', title: 'Rovner & Co · Website — Boring' },
     '/rovner-co/alphabet': { scene: 'alphabet', title: 'Rovner & Co · Alphabet — Boring' },
@@ -25,10 +35,14 @@
     '/cryo/logo': { scene: 'cryologo', title: 'CRYO · Logo — Boring' }
   };
   const INDEX = route => ({ path: '/', scene: 'index', route: route || {}, title: 'Boring' });
+  const above = p => '/' + p.split('/')[1];                                     // '/rovner-co/logo' -> '/rovner-co'
+  const parent = p => (PROJECT[above(p)] && PROJECT[above(p)].scene ? above(p) : '/');   // where a piece leads back to
   const seen = () => { try { return localStorage.getItem('boring-seen') === '1'; } catch (_) { return false; } };
   function resolve(path) {
-    const [pp, qs] = String(path || '/').split('?'), p = pp.replace(/\/+$/, '').toLowerCase() || '/';
-    if (WORK[p]) return { path: p, route: {}, ...WORK[p] };
+    const [pp, qs] = String(path || '/').split('?'), p = pp.replace(/\/+$/, '').toLowerCase() || '/', pr = PROJECT[p];
+    if (pr && pr.scene) return { path: p, scene: pr.scene, route: { project: p.slice(1), name: pr.name }, title: pr.name + ' — Boring' };
+    if (pr) return resolve(pr.to);
+    if (WORK[p]) return { path: p, route: { project: above(p).slice(1) }, ...WORK[p] };
     if (p === '/' && (new URLSearchParams(qs || '').has('intro') || !seen())) return { path: '/', scene: 'title', route: {}, title: 'Boring' };
     return INDEX();
   }
@@ -95,12 +109,12 @@ body>*:not(.bz-root){display:none!important}
     const inj = `<base href="${BASE}scenes/${scene}/"><script>parent.BORING_INSTALL&&parent.BORING_INSTALL(window)<\/script>`;
     return /<head[^>]*>/i.test(src) ? src.replace(/<head[^>]*>/i, m => m + inj) : inj + src;
   }
-  // the way back, in the page's own ink. The Rovner & Co pages have a quiet link in the top corner already: it reads All work.
-  // The CRYO pages get the same thing as the second line of their own header.
-  function wayBack(win) {
-    const d = win.document, bk = d.querySelector('#bar a.bk'), bar = d.querySelector('header.bar');
-    if (bk) { bk.setAttribute('href', '/'); for (const n of bk.childNodes) if (n.nodeType === 3 && n.textContent.trim()) n.textContent = 'All work'; return bk; }
-    if (!bar) return null; const a = d.createElement('a'); a.href = '/'; a.textContent = '\u2190 All work'; a.className = 'b-ix';
+  // the way back, in the page's own ink. A page that already has its own link back (a real address on #bar a.bk) keeps it, words
+  // and all; an empty one is pointed at the project; the CRYO logo page, which has none, gets one as the second line of its header.
+  function wayBack(win, path) {
+    const d = win.document, bk = d.querySelector('#bar a.bk'), bar = d.querySelector('header.bar'), up = parent(path), word = up === '/' ? 'All work' : PROJECT[up].name;
+    if (bk) { if (!/^#/.test(bk.getAttribute('href') || '#')) return null; bk.setAttribute('href', up); for (const n of bk.childNodes) if (n.nodeType === 3 && n.textContent.trim()) n.textContent = word; return bk; }
+    if (!bar) return null; const a = d.createElement('a'); a.href = up; a.textContent = '\u2190 ' + word; a.className = 'b-ix';
     const c = d.createElement('style'); c.textContent = '.b-ix{position:absolute;left:var(--m);top:28px;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .3s}.b-ix::after{content:"";position:absolute;inset:-2px -14px -14px -14px}.b-ix:hover,.b-ix:focus-visible{background-size:100% 1px}'; d.head.appendChild(c); bar.appendChild(a); return a;
   }
   // what every piece gets: window.BORING, and the few fixes a page needs to live in a frame on another origin
@@ -129,7 +143,7 @@ body>*:not(.bz-root){display:none!important}
         lg.addEventListener('click', () => replay()); lg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); replay(); } });
       });
     }
-    if (S.work) d.addEventListener('DOMContentLoaded', () => { const a = wayBack(win); if (a) a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); home(); }, true); });
+    if (S.work) d.addEventListener('DOMContentLoaded', () => { const a = wayBack(win, S.path); if (a) a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); go(parent(S.path)); }, true); });
     // in-page links (#section) scroll inside the piece instead of loading the CDN file; outside links open a tab
     win.addEventListener('click', e => {
       if (e.defaultPrevented) return; const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
@@ -148,7 +162,7 @@ body>*:not(.bz-root){display:none!important}
       const src = await getHTML(res.scene); if (id !== navId) return null;
       const f = document.createElement('iframe'); f.className = 'bz-frame'; f.title = res.scene; f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
       let ok; const ready = new Promise(r => (ok = r));
-      f._bz = { scene: res.scene, route: res.route, work: !!WORK[res.path], offs: [], ready: () => ok() }; f._wait = true;
+      f._bz = { scene: res.scene, route: res.route, work: !!WORK[res.path], path: res.path, offs: [], ready: () => ok() }; f._wait = true;
       if (!behind) f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
       f.srcdoc = prep(src, res.scene); root.prepend(f);
       await Promise.race([ready, wait(20000)]);
@@ -208,14 +222,17 @@ body>*:not(.bz-root){display:none!important}
   }
 
   /* ---------- moving about ---------- */
-  const from = () => (curRes && WORK[curRes.path] ? curRes.path : undefined);
+  // route.from, for the page being opened: on the list, the project just left; on a project, the piece just left. route.page is always the exact address
+  const came = to => { const p = curRes && (WORK[curRes.path] || PROJECT[curRes.path]) ? curRes.path : undefined; return p ? { from: to.scene === 'index' ? above(p) : p, page: p } : {}; };
+  const arrive = res => { if (res.scene !== 'title') res.route = { ...res.route, ...came(res) }; return res; };
   function go(path) {
-    const res = resolve(path); if (res.scene === 'title') return replay(); if (res.scene === 'index') return home();
-    if (curRes && curRes.path === res.path) return; history.pushState({ bz: 1 }, '', res.path); return show(res);
+    const p = String(path || '/'); if (/^\/?$/.test(p)) return home();          // '/' from inside the site is the list, never the film
+    const res = resolve(p); if (res.scene === 'title') return replay(); if (res.scene === 'index') return home();
+    if (curRes && curRes.path === res.path) return; arrive(res); history.pushState({ bz: 1 }, '', res.path); return show(res);
   }
-  function home() { if (curRes && curRes.scene === 'index') return; const r = INDEX({ from: from() }); history.pushState({ bz: 1, index: 1 }, '', '/'); return show(r); }   // always the index, never the film
+  function home() { if (curRes && curRes.scene === 'index') return; const r = arrive(INDEX()); history.pushState({ bz: 1, index: 1 }, '', '/'); return show(r); }
   function replay() { history.pushState({ bz: 1 }, '', '/?intro=1'); return show(resolve('/?intro=1')); }
-  addEventListener('popstate', e => { const r = e.state && e.state.index ? INDEX() : resolve(location.pathname + location.search); show(r.scene === 'index' ? INDEX({ from: from() }) : r); });
+  addEventListener('popstate', e => { const r = e.state && e.state.index ? INDEX() : resolve(location.pathname + location.search); show(arrive(r)); });
 
   // fetch early what a visitor is likely to open next
   const warmed = new Set(), warm = u => { if (warmed.has(u)) return; warmed.add(u); fetch(u).catch(() => {}); };
@@ -223,7 +240,7 @@ body>*:not(.bz-root){display:none!important}
     const later = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1500));
     later(() => {
       if (res.scene === 'title') getHTML('index').then(t => { for (const m of t.matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)) warm(BASE + 'scenes/index/' + m[1]); }).catch(() => {});
-      else if (res.scene === 'index') for (const w of Object.values(WORK)) getHTML(w.scene).catch(() => {});
+      else if (res.scene === 'index') for (const w of [...Object.values(PROJECT).filter(x => x.scene), ...Object.values(WORK)]) getHTML(w.scene).catch(() => {});
       else getHTML('index').catch(() => {});
     });
   }
@@ -231,7 +248,7 @@ body>*:not(.bz-root){display:none!important}
   /* ---------- start ---------- */
   const start = () => {
     if (!root.isConnected) document.body.appendChild(root); const res = resolve(location.pathname + location.search);
-    if (res.scene === 'index') history.replaceState({ bz: 1, index: 1 }, '', '/'); else if (!history.state) history.replaceState({ bz: 1 }, '');
+    if (res.scene === 'index') history.replaceState({ bz: 1, index: 1 }, '', '/'); else if (res.scene !== 'title' && res.path !== location.pathname.replace(/\/+$/, '')) history.replaceState({ bz: 1 }, '', res.path); else if (!history.state) history.replaceState({ bz: 1 }, '');
     show(res, 300);
   };
   if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }

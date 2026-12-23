@@ -9,9 +9,9 @@
   if (P.look === 'plain') { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/agk7yrf.css'; document.head.append(l); }
 
   // ---------- the openers
-  const FL = [[65.7, 100], [49.1, 65.7], [29.1, 49.1], [5.1, 29.1], [0, 5.1]], WEB = '../rovnerweb/img/', AB = '../alphabet/img/';
+  const AB = '../alphabet/img/';
   const OPEN = {
-    woman: x => `<span class="her"><img src="${WEB}hero.webp" width="1000" height="1620" alt=""><span class="fl">${FL.map(([a, b], i) => `<i style="--i:${i};clip-path:inset(${a}% 0 ${100 - b}% 0);background:linear-gradient(to top,rgba(255,214,150,.66) ${100 - b}%,rgba(255,214,150,0) ${(100 - b + .85 * (b - a)).toFixed(1)}%)"></i>`).join('')}</span><img class="wk" src="${WEB}hero-wink.webp" width="1000" height="1620" alt="" decoding="async"></span>`,
+    raccoons: () => '<img src="../rovnerweb/img/s-homeowners.webp" width="2400" height="1029" alt="">',
     initials: x => `<span class="sp" aria-hidden="true">${[...x.name.toUpperCase()].map(c => `<div data-l="${c}"></div>`).join('')}</span>`,
     mark: () => {
       const W = 76.58, H = 8.29, g = .0444 * W, t = W / 180, ds = .0333 * W, dg = .0444 * W, y = H + g, half = ds * Math.SQRT1_2;
@@ -53,10 +53,8 @@
   }
 
   // ---------- each screen is alive only while it is on screen
-  const her = $('.her'); let ht = 0; const light = () => { if (!her || RM) return; her.classList.remove('lit'); void her.offsetWidth; her.classList.add('lit'); };
   const io = new IntersectionObserver(es => es.forEach(e => {
-    const s = e.target, on = e.isIntersecting; s.classList.toggle('on', on);
-    if (s.matches('.o-woman')) { clearInterval(ht); if (on) { setTimeout(light, 350); if (!RM) ht = setInterval(() => { her.classList.remove('lit'); setTimeout(light, 1100); }, 7600); } }
+    const s = e.target, on = e.isIntersecting; s.classList.toggle('on', on); if (on) s.classList.add('seen');
     if (s.matches('.o-initials')) { clearInterval(tm); if (on && !RM) tm = setInterval(change, 950); }
   }), { threshold: .3 });
   $$('.pc').forEach(s => io.observe(s));

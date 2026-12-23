@@ -77,7 +77,7 @@ def logo():
 if __name__ == '__main__':
     import json
     refs = json.load(open(os.path.join(V2, 'tools', 'brand_refs.json'))) if os.path.exists(os.path.join(V2, 'tools', 'brand_refs.json')) else {}
-    alphabet(); logo()
+    # scenes/alphabet and scenes/logo are edited in place now (they sit on scenes/_piece): never rebuilt from the working folders
     if refs: brand(refs)
     else: print('brand: skipped (no tools/brand_refs.json yet)')
     print('built', sorted(os.listdir(SC)))

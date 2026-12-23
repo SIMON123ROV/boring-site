@@ -1,13 +1,8 @@
-/* Rovner & Co website. Shell: BORING.ready() when drawable, BORING.go('/rovner-co') for the way back; plain links without it. */
+/* Rovner & Co website. Shell: BORING.ready() when drawable. The bar and the ending are the shared ones (../_piece). */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,B=window.BORING||null,root=document.documentElement;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),io2=t=>t*t*(3-2*t);
 const seen=(el,fn,o={})=>{const i=new IntersectionObserver(es=>es.forEach(e=>fn(e.isIntersecting,e)),o);i.observe(el);return i};
-
-// ---------- the way back
-$$('#bar .bk,#end .aw').forEach(a=>a.addEventListener('click',e=>{if(B&&B.go&&!e.metaKey&&!e.ctrlKey){e.preventDefault();e.stopPropagation();B.go('/rovner-co')}}));
-
-const bar=$('#bar');let ly=0;addEventListener('scroll',()=>{const y=scrollY;if(Math.abs(y-ly)<6)return;bar.classList.toggle('up',y>ly&&y>innerHeight*.5&&y+innerHeight<root.scrollHeight-60);ly=y},{passive:true});
 
 // ---------- smooth scroll
 let lenis=null;

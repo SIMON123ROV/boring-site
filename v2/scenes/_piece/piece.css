@@ -1,0 +1,31 @@
+/* What every piece page shares: the bar at the top and the ending. Each page gives it its own type and ink:
+     --pc-d      the display face (the big name in the ending)      --pc-dw  its weight      --pc-case  uppercase or none
+     --pc-u      the small face (bar, links)
+     --pc-bg, --pc-fg, --pc-acc    the ending's ground, ink and accent
+     --pc-dark, --pc-light         the bar's ink on light and on dark grounds */
+:root{--pc-d:Georgia,serif;--pc-dw:400;--pc-case:none;--pc-u:"Helvetica Neue",Helvetica,Arial,sans-serif;--pc-bg:#000;--pc-fg:#fff;--pc-acc:#fff;--pc-dark:#0a0000;--pc-light:#fff}
+
+/* the bar: back to the project on the left, "2 of 3" on the right. Solid, in the colour of the section under it; it leaves when you read down and returns when you turn back */
+.pbar{position:fixed;inset:0 0 auto;height:52px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px;background:#fff;color:var(--pc-dark);font:400 12px/1 var(--pc-u);letter-spacing:.14em;text-transform:uppercase}
+.pbar a{color:inherit;text-decoration:none}
+.pbar .bk{display:inline-flex;align-items:center;gap:10px;height:44px}
+.pbk-a{display:inline-block;width:22px;height:10px;flex:none;background:currentColor;transform:scaleX(-1);transition:transform .35s cubic-bezier(.16,1,.3,1);-webkit-mask:var(--pc-arw) center/contain no-repeat;mask:var(--pc-arw) center/contain no-repeat}
+.bk:hover .pbk-a{transform:scaleX(-1) translateX(5px)}
+.pct{white-space:nowrap;font:400 12px/1 var(--pc-u);letter-spacing:.14em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+:root{--pc-arw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20'%3E%3Cpath d='M0,9 H3 L5,7 L7,9 H33 V5 L44,10 L33,15 V11 H7 L5,13 L3,11 H0 Z'/%3E%3C/svg%3E")}
+@media (max-width:720px){.pbar{padding:0 14px}}
+
+/* the ending: the next piece, big, as one link; then the project; then the address */
+.pend{position:relative;background:var(--pc-bg);color:var(--pc-fg);padding:clamp(48px,10vh,110px) clamp(20px,3.2vw,60px) clamp(26px,5vh,56px);overflow:hidden}
+.pend a{color:inherit;text-decoration:none}
+.pnx{display:block}
+.pnx small{display:flex;align-items:center;gap:14px;font:400 12px/1 var(--pc-u);letter-spacing:.14em;text-transform:uppercase;margin-bottom:clamp(10px,2vh,22px)}
+.pnx small i{display:inline-block;width:clamp(40px,4vw,70px);aspect-ratio:44/20;background:var(--pc-acc);-webkit-mask:var(--pc-arw) center/contain no-repeat;mask:var(--pc-arw) center/contain no-repeat;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.pnx b{display:block;width:max-content;font:var(--pc-dw) 100px/.9 var(--pc-d);text-transform:var(--pc-case);letter-spacing:-.02em;white-space:nowrap;margin-left:-.04em;padding-bottom:.12em;transition:color .3s}
+@media (hover:hover){.pnx:hover b{color:var(--pc-acc)}.pnx:hover small i{transform:translateX(12px)}}
+.pend nav{display:flex;flex-wrap:wrap;gap:4px 40px;margin-top:clamp(28px,6vh,64px);padding-top:18px;border-top:1px solid color-mix(in srgb,currentColor 28%,transparent);font:400 12px/1.4 var(--pc-u);letter-spacing:.14em;text-transform:uppercase}
+.pend nav a{padding:12px 0}
+.pend nav a:last-child{margin-left:auto;text-transform:none;letter-spacing:.04em;font-size:14px}
+.pend nav a:hover{color:var(--pc-acc)}
+@media (max-width:720px){.pend nav{flex-direction:column}.pend nav a:last-child{margin-left:0;font-size:16px}}
+@media (prefers-reduced-motion:reduce){.pbar,.pend *{transition:none!important}}

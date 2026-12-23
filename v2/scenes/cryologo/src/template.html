@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRYO logo</title>
-<meta name="claude:search" content="The CRYO logo, measured: the Cryo wordmark and its trademark sign taken apart and rebuilt from the vector file, with baseline, x-height, gaps, stems, clear space, sizes, colour and the mark in the site header.">
+<meta name="claude:search" content="The CRYO logo, measured: the Cryo wordmark and its trademark sign taken apart and rebuilt from the vector file, with baseline, x-height, gaps, stems, clear space, sizes, colour and the mark on the shot label and in the site header.">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
@@ -70,15 +70,17 @@
   <div class="gap"></div>
   <ul class="list facts">
     <li><b>Checked against</b><span class="s2">Space kept, nearest edge</span><span class="e">One descender at that size</span></li>
+    <li><b>Shot label</b><span class="s2 num">{{lab_kept}} mm, to the stripe above</span><span class="e num">{{lab_need}} mm</span></li>
     <li><b>drinkcryo.com header</b><span class="s2 num">{{site_kept}} px, to the left edge</span><span class="e num">{{site_need}} px</span></li>
   </ul>
 </section>
 
 <!-- SIZE -->
 <section class="sec" id="size">
-  <div class="sh"><h2 data-decode>Size</h2><span class="cnt">(05)</span></div>
+  <div class="sh"><h2 data-decode>Size</h2><span class="cnt">(06)</span></div>
   <div class="g4 mh"><p class="meta c1">Chapter 03</p><p class="meta c2">Small and large</p><p class="meta c3">Limit</p><p class="c4 txt">The lightest upright in the file is a stem of the M, {{s_m1}} wide. At {{site_w}} px across it is {{px_site}} px. Below that it is less than one pixel.</p></div>
   <ul class="ladder" id="ladder">
+    <li data-w="{{lab_px}}"><span>{{lab_px}} px<i>Shot label, {{lab_w}} mm at 96 px per inch</i><i class="num">M stem {{px_lab}} px, {{mm_lab}} mm in print</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:{{lab_px}}px"></svg></li>
     <li data-w="{{site_w}}"><span>{{site_w}} px<i>drinkcryo.com header</i><i class="num">M stem {{px_site}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:{{site_w}}px"></svg></li>
     <li data-w="202"><span>202 px<i class="num">M stem {{px_202}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:202px"></svg></li>
     <li data-w="404"><span>404 px<i class="num">M stem {{px_404}} px</i></span><svg data-mark viewBox="0 0 {{W}} {{H}}" style="--w0:404px"></svg></li>
@@ -99,15 +101,24 @@
   </div>
   <div class="gap"></div>
   <ul class="list">
-    <li><b>White on black</b><span class="s2">The site header.</span><span class="e">#FFFFFF on #000000</span></li>
+    <li><b>White on black</b><span class="s2">The shot label, the site header.</span><span class="e">#FFFFFF on #000000</span></li>
     <li><b>Black on white</b><span class="s2">White is the ground on documents and cartons.</span><span class="e">#000000 on #FFFFFF</span></li>
   </ul>
 </section>
 
 <!-- IN USE -->
 <section class="sec" id="in-use">
-  <div class="sh"><h2 data-decode>In use</h2><span class="cnt">(01)</span></div>
-  <div class="g4 mh"><p class="meta c1">Chapter 05</p><p class="meta c2">drinkcryo.com</p><p class="meta c3">Source</p><p class="c4 txt">Read from the live site. No photographs. The position is measured on the page.</p></div>
+  <div class="sh"><h2 data-decode>In use</h2><span class="cnt">(02)</span></div>
+  <div class="g4 mh"><p class="meta c1">Chapter 05</p><p class="meta c2">Label artwork<br>drinkcryo.com</p><p class="meta c3">Source</p><p class="c4 txt">Drawn from the label artwork and the live site. No photographs. Positions are read from the files.</p></div>
+
+  <h3 class="sub"><span>Shot label</span><small class="num">{{lab_W}} × {{lab_H}} mm</small></h3>
+  <div class="work k"><div class="mz" data-g="k">{{LABEL}}</div></div>
+  <ul class="list facts after">
+    <li><b>Mark</b><span class="s2 num">{{lab_w}} × {{lab_h}} mm</span><span class="e num">{{lab_wpct}} of the label's length</span></li>
+    <li><b>Position</b><span class="s2 num">Centred on the front panel, {{lab_top}} mm from the top edge</span><span class="e num">Centre at {{lab_cx}} mm</span></li>
+    <li><b>Colour</b><span class="s2">White on black</span><span class="e">One per label</span></li>
+  </ul>
+  <div class="g4 pl"><figure><svg id="plab" role="img" aria-label="Line diagram: the mark on the front panel of the label"></svg></figure><p class="meta num">Front panel, top 12 mm.<br>Panel {{lab_panel}} mm wide. Mark centred on it.<br>Top edge to mark {{lab_top}} mm. Stripe to mark {{lab_kept}} mm.</p></div>
 
   <h3 class="sub"><span>Site header</span><small class="num">{{site_w}} × {{site_h}} px</small></h3>
   <div class="hdr" aria-label="The drinkcryo.com header at its real size"><div class="row"><svg data-mark viewBox="0 0 {{W}} {{H}}"></svg><nav aria-hidden="true">CREATINE VALUES ACCOUNT</nav></div></div>

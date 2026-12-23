@@ -181,6 +181,19 @@ const dimH = (g, y, x0, x1, t = 1.6) => { line(g, x0, y, x1, y); line(g, x0, y -
   dimV(sv, B.C.x1 / 2, -d, 0); dimV(sv, B.C.x1 / 2, H, H + d); dimH(sv, H / 2, -d, 0); dimH(sv, H / 2, W, W + d);
 })();
 
+/* ---------------- placement on the label, as a line diagram */
+(() => {
+  const a = $('#plab'), P = M.lab;
+  if (a) {
+    const x0 = P.cx - P.panel / 2, hh = 12;
+    a.setAttribute('viewBox', [x0 - .2, -.2, P.panel + .4, hh + .4].join(' '));
+    el('path', { d: `M${x0} ${hh}V0H${x0 + P.panel}V${hh}`, class: 'kl' }, a);
+    const g = el('g', { transform: `translate(${P.tx} ${P.ty}) scale(${P.sc})` }, a); M.paths.forEach(d => el('path', { d }, g));
+    line(a, x0, P.stripe, x0 + P.panel, P.stripe); line(a, P.cx, 0, P.cx, hh);
+    dimV(a, P.tx - 1.2, 0, P.ty, .35); dimH(a, P.ty + H * P.sc + 1, P.tx, P.tx + W * P.sc, .35);
+  }
+})();
+
 /* ---------------- the sign and the o, enlarged */
 (() => {
   const sv = $('#zsvg'); if (!sv) return;

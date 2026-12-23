@@ -74,7 +74,7 @@ const J = (window.JUMP = { ok: false, T });
 const done = () => window.dispatchEvent(new Event('jump-ready'));
 
 try {
-  const RM = window.HOME && window.HOME.RM;
+  const RM = (window.HOME && window.HOME.RM) || document.documentElement.classList.contains('about');   // no jump to draw on a direct landing
   const test = document.createElement('canvas'); if (RM || !(test.getContext('webgl2') || test.getContext('webgl'))) throw 0;
   const cv = document.createElement('canvas'); cv.className = 'jumpgl'; cv.setAttribute('aria-hidden', 'true');
   const R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' }); R.setClearColor(0, 0); R.autoClear = true;

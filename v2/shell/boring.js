@@ -110,6 +110,8 @@ body>*:not(.bz-root){display:none!important}
 .bz-root[data-ui=float] .bz-radio,.bz-root[data-ui=seat] .bz-radio{right:10px;bottom:10px}
 .bz-root[data-ui=float] .bz-cat,.bz-root[data-ui=float] .bz-reel,.bz-root[data-ui=seat] .bz-cat,.bz-root[data-ui=seat] .bz-reel,.bz-root[data-ui=seat] .bz-recall,.bz-root[data-ui=seat] .bz-sel,.bz-root[data-ui=seat] .bz-orbit{display:none}
 .bz-root[data-ui=none] .bz-ui>*{display:none}
+/* opened straight on a still: no lone instrument on black, they come in with the picture */
+.bz-ui{transition:opacity .3s linear}.bz-root.cold .bz-ui{opacity:0;transition:none}
 .bz-skip{right:14px;bottom:12px;padding:0 6px}
 .bz-root[data-ui=float] .bz-skip{right:auto;left:12px;bottom:10px}
 /* a landing shot: nothing on screen but the way past it */
@@ -224,23 +226,24 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
      the title film's track opens, so it runs on from track to track. Nothing here hosts or replaces the music. ---------- */
   const MUSIC = (() => {
     const URI = 'spotify:album:55gMu4AvAKCbCaGv3GIXgy', box = root.querySelector('.bz-sp');
-    let ctrl = null, want = true, started = false, playing = false, first = true, okR; const ready = new Promise(r => (okR = r)), subs = new Set();
+    let ctrl = null, asked = false, early = false, want = true, started = false, playing = false, first = true, okR; const ready = new Promise(r => (okR = r)), subs = new Set();
     try { want = localStorage.getItem('boring-music') !== '0'; } catch (_) {}
     window.onSpotifyIframeApiReady = API => { API.createController(box.firstElementChild, { uri: URI, width: '100%', height: 80 }, c => { ctrl = c;
       c.addListener('playback_update', e => { const d = (e && e.data) || {}; playing = !d.isPaused; if (playing && d.position > 0) started = true;
         if (d.playingURI && !/3ZSf1TJZyRb0rnWYuUtdX4/.test(d.playingURI)) first = false;
         box.closest('.bz-radio').classList.toggle('on', started); for (const f of subs) { try { f(e); } catch (_) {} } });
+      c.addListener('ready', () => { if (early) { early = false; api.kick(); } });
       okR(c); }); };
     const safe = fn => { try { ctrl && fn(ctrl); } catch (_) {} };
     const api = {
-      boot() { const sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); },
+      boot() { if (api.up) return; api.up = true; const sc = document.createElement('script'); sc.src = 'https://open.spotify.com/embed/iframe-api/v1'; sc.async = true; document.head.appendChild(sc); },
       ready, sub: f => { subs.add(f); return () => subs.delete(f); },
       get started() { return started; }, get playing() { return playing; }, get want() { return want; },
       // start if it has never started, otherwise pick up where it was; only when the visitor wants music and the site is not muted
-      play() { if (!want || muted) return; safe(c => (started ? c.resume() : c.play())); },
-      pause() { safe(c => c.pause()); },
+      play() { if (!want || muted) return; if (ctrl) asked = true; safe(c => (started ? c.resume() : c.play())); },
+      pause() { if (asked || started || playing) safe(c => c.pause()); },
       // the title film asks for the top of its track: the album from the start
-      top() { if (!want || muted) return; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
+      top() { if (!want || muted) return; asked = true; safe(c => { if (first) { c.seek(0); c.play(); } else { first = true; c.loadUri(URI); setTimeout(() => safe(k => k.play()), 700); } }); },
       set(on) { want = !!on; try { localStorage.setItem('boring-music', want ? '1' : '0'); } catch (_) {} if (want) api.play(); else api.pause(); clearTimeout(api._t); api._t = setTimeout(() => { if (!started) return; if (want && !muted && !playing) api.play(); else if (!want && playing) api.pause(); }, 1200); },   // quick turns of the selector can outrun the player: check once it has settled
       place() {},
       // what the title film gets instead of its own controller: the same calls, but Skip no longer stops the music
@@ -248,7 +251,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
         addListener: (ev, fn) => { if (ev === 'playback_update') { const off = api.sub(fn); S.offs.push(off); } } }; }
     };
     // browsers only let music start after a click or key: the first one anywhere starts it (the title film starts its own)
-    api.kick = () => { if (started || !want || !curRes || curRes.scene === 'title') return; api.play(); };
+    api.kick = () => { if (started || !want || !curRes || curRes.scene === 'title') return; if (!ctrl) early = true; api.play(); };
     for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => api.kick(), true);
     window.BORING_MUSIC = api; return api;
   })();
@@ -357,15 +360,16 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     if (S) { for (const o of S.offs) { try { o(); } catch (_) {} } for (const c of S.ctxs) { ctxs.delete(c); try { c.close(); } catch (_) {} } for (const fn of S.muteFns) muteFns.delete(fn); }
     f.remove();
   }
-  async function openScene(scene, route, id, quiet) {
+  async function openScene(scene, route, id, quiet, now) {
     const src = await getHTML(scene); if (id !== navId) return null;
     const f = document.createElement('iframe'); f.className = 'bz-frame'; f.title = scene; f.setAttribute('allow', 'autoplay; fullscreen');
     let ok; const ready = new Promise(r => (ok = r));
     f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), offs: [], ready: () => ok() }; f._wait = true;
     f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
     if (SLATE.includes(scene)) f.classList.add('in');
+    if (now) { f.style.setProperty('--bz-fade', '0ms'); f.classList.add('on'); }   // its still paints the moment it is in: no fade, nothing over it
     f.srcdoc = prep(src, scene); root.prepend(f);
-    const slow = quiet ? 0 : setTimeout(() => loader.classList.add('on'), 450);
+    const slow = quiet ? 0 : setTimeout(() => loader.classList.add('on'), now ? 2500 : 450);
     await Promise.race([ready, wait(20000)]); clearTimeout(slow); loader.classList.remove('on');
     if (id !== navId) { closeFrame(f); return null; }
     return f;
@@ -400,7 +404,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     dropPre(); const id = ++navId; curRes = res; document.title = res.title || 'Boring';
     if (res.index) { renderIndex(); setChrome(res); return; }
     removeIndex(); setChrome(res); MUSIC.place(res.scene);
-    let f; try { f = await openScene(res.scene, res.route, id); } catch (e) { console.warn(e); if (id === navId) { loader.querySelector('span').textContent = 'Signal lost \u00b7 tap to retry'; loader.classList.add('on'); loader.style.pointerEvents = 'auto'; loader.onclick = () => { loader.onclick = null; loader.style.pointerEvents = ''; loader.querySelector('span').textContent = 'Loading'; show(res, how); }; } return; }
+    let f; try { f = await openScene(res.scene, res.route, id, false, how.now); } catch (e) { console.warn(e); if (id === navId) { loader.querySelector('span').textContent = 'Signal lost \u00b7 tap to retry'; loader.classList.add('on'); loader.style.pointerEvents = 'auto'; loader.onclick = () => { loader.onclick = null; loader.style.pointerEvents = ''; loader.querySelector('span').textContent = 'Loading'; show(res, how); }; } return; }
     if (!f) return;
     f._res = res; await swap(f, how);
     prefetch(res);
@@ -467,16 +471,35 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   addEventListener('message', e => { if (e.data === 'boring:home') home(); });
   addEventListener('popstate', () => { const r = resolve(location.pathname + location.search); if (!r) return location.reload(); if (r.scene === 'canopy') { r.route = { ...r.route, back: !!(curRes && WORK(curRes.scene)) }; return show(r, { ms: 0 }); } show(r, { ms: 400 }); });
 
+  // the canopy picks its painted plate, its still and its ice maps by the window: the same rules, so what is fetched
+  // early is what it asks for (scenes/canopy: layout(), pickStill(), world.start())
+  function canopyFiles() {
+    const W = innerWidth, H = innerHeight, tall = H > W, vh = tall ? H - Math.round(W * 0.4) : H, wide = W / vh, port = vh > W * 1.05;
+    return {
+      plate: tall ? 'img/plate-tall.webp' : W * Math.min(devicePixelRatio || 1, 2) < 1500 ? 'img/plate-s.webp' : 'img/plate.webp',
+      still: port ? (wide <= 0.955 ? 'img/still-tall.webp' : '') : wide <= 2.4 ? 'img/still.webp' : '',
+      maps: W < 700 ? ['img/ice-col-1k5.webp', 'img/ice-bump-1k.webp'] : ['img/ice-col-2k.webp', 'img/ice-bump.webp']
+    };
+  }
+  // opened straight on a scene that has a still of itself: fetch that picture alongside the page, not after it
+  function firstPicture(res) {
+    let u = null;
+    if (res.scene === 'canopy' && !(res.route && res.route.back)) { const c = canopyFiles(); if (c.still) u = [c.still, c.plate].map(x => baseOf('canopy') + 'scenes/canopy/' + x); }
+    else if (res.scene === 'home' && res.route && res.route.enter === 'about') u = [baseOf('home') + 'scenes/home/img/' + (innerHeight > innerWidth * 1.15 ? 'room_still_tall' : 'room_still') + '.webp'];
+    if (!u) return false;
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/agk7yrf.css'; document.head.appendChild(l);   // the scene waits for this before it paints
+    u.forEach(warm); return true;
+  }
   // warm the cache for where a visitor is likely to go next
   const warmed = new Set();
   function warm(u) { if (warmed.has(u)) return; warmed.add(u); fetch(u).catch(() => {}); }
   function prefetch(res) {
-    const later = fn => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(fn);
+    const later = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1500));   // a scene that draws every frame may never be idle: do it within 2.5 s anyway
     later(() => {
       if (res.scene === 'title' && curRes === res && !preSeat) { const id = navId; preSeat = { id, p: openScene('seat', {}, id, true).catch(() => null) }; }
       if (res.scene === 'title') { getHTML('seat').catch(() => {}); for (const u of ['img/pov.webp', 'img/est.webp', 'img/quarry.webp', 'img/boat.webp', 'chart.js', 'hershey.js']) warm(BASE + 'scenes/seat/' + u); }
       if (res.scene === 'seat') { if (LIVE.home) getHTML('home').catch(() => {});
-        if (LIVE.canopy) { getHTML('canopy').catch(() => {}); for (const u of ['world.js', 'core.js', 'scan.js', 'img/plate.webp', 'img/ice-col-1k5.webp', 'img/ice-bump-1k.webp']) warm(BASE_C + 'scenes/canopy/' + u); warm(BASE_C + 'vendor/three/three.module.min.js'); } else getHTML('arrival'); }
+        if (LIVE.canopy) { getHTML('canopy').catch(() => {}); const c = canopyFiles(); for (const u of ['world.js', 'core.js', 'scan.js', 'hershey.js', c.plate, ...c.maps, 'img/giant.webp', c.still]) if (u) warm(BASE_C + 'scenes/canopy/' + u); warm(BASE_C + 'vendor/three/three.module.min.js'); } else getHTML('arrival'); }
       if (res.scene === 'canopy' && LIVE.landing) getHTML('landing').catch(() => {});
       if (res.scene === 'intro') { getHTML('warroom'); warm(BASE + 'scenes/warroom/w.js'); }
       if (res.scene === 'warroom') getHTML('arrival');
@@ -674,7 +697,8 @@ ${x('3i7unNaW7Z9MkF9beUtWzf', 'CRYO brand system: three concepts', 'Earlier bran
   })();
 
   /* ---------- start ---------- */
-  const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); MUSIC.boot(); UI.boot(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); show(res, { ms: 400 }); };
+  const start = () => { const res = resolve(location.pathname + location.search); if (!res) { st.remove(); return; } mount(); const now = firstPicture(res); root.classList.toggle('cold', now); UI.boot(); if (res.path !== location.pathname.replace(/\/+$/, '') && !(res.path === '/' && location.pathname === '/')) history.replaceState({ bz: 1 }, '', res.path); const shown = show(res, now ? { ms: 0, now: true } : { ms: 400 });
+    if (now) { const up = () => { root.classList.remove('cold'); MUSIC.boot(); }; shown.then(up, up); setTimeout(up, 4000); } else MUSIC.boot(); };   // the player's own downloads wait for the first picture
   if (!BASE || BASE === '/') { console.error('Boring shell: no data-base'); return; }
   if (document.body) start(); else addEventListener('DOMContentLoaded', start);
 })();

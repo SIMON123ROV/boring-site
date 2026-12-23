@@ -18,5 +18,5 @@ mk() { # branch, paths...
 S=v2/scenes
 # nothing uncleared ships: check exactly what is in HEAD
 T=$(mktemp -d); git archive HEAD v2/scenes | tar -x -C "$T"; python3 v2/tools/unreleased.py --check "$T/v2/scenes"; rm -rf "$T"
-# One bundle: the film, the jump, the index and the four works.
-mk cdn-a v2/shell/boring.js v2/shell/jump.js v2/vendor/three/three.module.min.js $S/title $S/index $S/brand $S/cryologo $S/alphabet $S/logo
+# One bundle: the film, the jump, the index and the works on it. (scenes/brand is kept for its rebuild and does not ship.)
+mk cdn-a v2/shell/boring.js v2/shell/jump.js v2/vendor/three/three.module.min.js $S/title $S/index $S/cryologo $S/alphabet $S/logo

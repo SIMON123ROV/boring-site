@@ -3,7 +3,7 @@
    the index of the work, or one of the works. Each piece is self-contained, served from this repo through jsDelivr and
    shown in a full-bleed same-origin frame, so it keeps its own fonts, styling and interactions exactly as designed.
    The path: the film, one beat of the lightspeed jump, the index, the work. A returning visitor starts at the index.
-   Moving between pieces never reloads the page. The four works are real addresses; every other address goes to the index.
+   Moving between pieces never reloads the page. The works are real addresses; every other address goes to the index.
 
    What a piece gets: window.BORING = { route, go(path), home(), replay(), next(), ready(), musicOn }.
      index   route.enter: 'jump' straight out of the jump (it starts from black; with route.hold it stays black until the shell calls its
@@ -17,12 +17,11 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  /* ---------- the routes: four works, the film, and the index for everything else ---------- */
+  /* ---------- the routes: the works, the film, and the index for everything else ---------- */
   const WORK = {
     '/rovner-co/alphabet': { scene: 'alphabet', title: 'Rovner & Co · Alphabet — Boring' },
     '/rovner-co/logo': { scene: 'logo', title: 'Rovner & Co · Logo — Boring' },
-    '/cryo/logo': { scene: 'cryologo', title: 'CRYO · Logo — Boring' },
-    '/cryo/brand': { scene: 'brand', title: 'CRYO · Brand system — Boring' }
+    '/cryo/logo': { scene: 'cryologo', title: 'CRYO · Logo — Boring' }
   };
   const INDEX = route => ({ path: '/', scene: 'index', route: route || {}, title: 'Boring' });
   const seen = () => { try { return localStorage.getItem('boring-seen') === '1'; } catch (_) { return false; } };

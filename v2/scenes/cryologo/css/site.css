@@ -34,6 +34,12 @@ svg[data-mark] path{fill:currentColor}
 
 /* bar */
 .bar{position:fixed;left:0;right:0;top:0;z-index:50;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--m);padding:12px var(--m);font-size:13px;line-height:16px;color:#fff;mix-blend-mode:difference}
+/* never over the page's own text: it goes as you read down, and comes back on the way up on the section's own ground */
+.bar{min-height:56px;transition:transform 450ms var(--ramp)}
+.bar.away{transform:translateY(-100%)}
+.bar.gnd{mix-blend-mode:normal;background:var(--w);color:var(--k)}
+.bar.gnd.dk{background:var(--k);color:var(--w)}
+.sec{scroll-margin-top:72px}
 .b-l span{margin-left:24px}
 .b-c{grid-column:3}
 .b-c a,.b-m,.b-l{background-image:linear-gradient(currentColor,currentColor);background-size:0 1px;background-repeat:no-repeat;background-position:0 100%;transition:background-size 300ms var(--ramp)}
@@ -153,6 +159,7 @@ svg[data-mark] path{fill:currentColor}
 .end{padding:0 var(--m) 96px}
 .end .sh{border-bottom:0;border-top:1px solid var(--k);padding-top:16px;align-items:flex-start}
 .end .sh a{font-size:13px;line-height:16px}
+.end .mail{position:relative}.end .mail::after{content:"";position:absolute;inset:-14px -8px}
 
 @media (max-width:759px){
   .b-c,.b-r{display:none}

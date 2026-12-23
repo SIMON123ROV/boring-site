@@ -51,6 +51,10 @@ a.row:focus-visible{outline:1px solid var(--y);outline-offset:4px}
 
 footer{display:flex;justify-content:space-between;gap:20px;padding:clamp(14px,2.6vh,28px) var(--pad) clamp(14px,2.2vh,28px);color:var(--mut)}
 footer p{margin:0;max-width:34em;color:var(--w)}
+/* the address is never capitalised: it reads exactly as it is written */
+.mail{position:relative;color:var(--w);text-transform:none;white-space:nowrap;transition:color .2s}
+.mail::after{content:"";position:absolute;inset:-14px -10px}
+.mail:hover,.mail:focus-visible{color:var(--y)}
 
 /* the preview that follows the cursor */
 #fl{position:fixed;left:0;top:0;width:clamp(260px,25vw,400px);aspect-ratio:4/5;z-index:20;pointer-events:none;transform:translate3d(-999px,0,0);will-change:transform}
@@ -117,7 +121,8 @@ footer p{margin:0;max-width:34em;color:var(--w)}
   .row .cl{display:block}
   .row .m>span{padding-bottom:.02em}
   .sm .go{display:none}
-  footer{flex-direction:column;gap:8px;padding-top:40px}
+  footer{flex-direction:column;align-items:flex-start;gap:0;padding-top:40px;padding-bottom:12px}
+  .mail{padding:14px 0;font-size:16px;letter-spacing:.03em}.mail::after{inset:0 -16px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

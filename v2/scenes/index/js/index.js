@@ -6,8 +6,7 @@
 const WORK = [
   { client: 'Rovner & Co', piece: 'Alphabet', note: 'Illustrated initials', path: '/rovner-co/alphabet', pv: 'a' },
   { client: 'Rovner & Co', piece: 'Logo', note: 'Wordmark, rule, diamond', path: '/rovner-co/logo', pv: 'r' },
-  { client: 'CRYO', piece: 'Logo', note: 'Wordmark', path: '/cryo/logo', pv: 'c' },
-  { client: 'CRYO', piece: 'Brand', note: 'Colour, type, label', path: '/cryo/brand', pv: 'b' }
+  { client: 'CRYO', piece: 'Logo', note: 'Wordmark', path: '/cryo/logo', pv: 'c' }
 ];
 const SITE = 'https://boring-b399be.webflow.io';
 

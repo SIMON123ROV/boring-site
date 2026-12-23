@@ -45,8 +45,20 @@ async function init() {
   // the rock: its light lives on its own six flat charts (floor, ceiling, four walls), so it filters cleanly at any distance;
   // the rock's own colour map only adds grain on top
   const rockMat = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tBase: { value: T.shell_rock || black }, tGlow: { value: T.shell_rock_g || black }, tDet: { value: T.rock_a || grey }, ...U },
-    vertexShader: 'attribute vec2 aLm;varying vec2 vUv,vLm;void main(){vUv=uv;vLm=aLm;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D tBase,tGlow,tDet;uniform float uGlow,uFade;uniform vec3 uTint;varying vec2 vUv,vLm;void main(){vec3 d=texture2D(tDet,vUv).rgb*2.;vec3 b=min(texture2D(tBase,vLm).rgb*d,1.)*uFade;vec3 g=texture2D(tGlow,vLm).rgb*d*uTint*uGlow;gl_FragColor=vec4(1.-(1.-b)*(1.-g),1.);}' });
+    vertexShader: 'attribute vec2 aLm;varying vec2 vLm;varying vec3 vW;void main(){vLm=aLm;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    // hewn stone: one painted rock texture laid on from three sides (so it never stretches), the baked light multiplied over it.
+    // The painting's own darks are deepened into crevices, and its chisel planes catch a little of the light as if raked.
+    fragmentShader: `uniform sampler2D tBase,tGlow,tDet;uniform float uGlow,uFade;uniform vec3 uTint;varying vec2 vLm;varying vec3 vW;
+vec3 tri(vec3 p,vec3 w){return texture2D(tDet,p.zy).rgb*w.x+texture2D(tDet,p.xz).rgb*w.y+texture2D(tDet,p.xy).rgb*w.z;}
+void main(){
+  vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),w=pow(abs(n),vec3(3.));w/=(w.x+w.y+w.z);
+  vec3 p=vW*.36,d=tri(p,w);float l=dot(d,vec3(.3,.59,.11));
+  float up=dot(tri(p+vec3(.004,.006,.004),w),vec3(.3,.59,.11));          // the same stone a finger's width along: which way a facet leans
+  float rake=clamp(1.+(l-up)*2.2,.72,1.28),crev=smoothstep(.1,.42,l);
+  float fl=w.y*step(0.,n.y*sign(2.-vW.y));                                // the floor is swept and walked on: flatter, quieter
+  vec3 alb=mix(d*2.3*mix(.3,1.,crev)*rake,mix(vec3(.9),d*2.3,.4)*mix(.6,1.,crev)*.62,fl);
+  vec3 b=min(texture2D(tBase,vLm).rgb*alb,1.)*uFade;vec3 g=texture2D(tGlow,vLm).rgb*alb*uTint*uGlow;
+  gl_FragColor=vec4(1.-(1.-b)*(1.-g),1.);}` });
   let crt = null; const desks = [];
   gl.scene.traverse(o => { if (!o.isMesh) return; const n = NAMES.includes(o.name) || o.name === 'crt_screen' ? o.name : (o.parent && o.parent.name) || o.name;
     if (n === 'crt_screen') { crt = o; return; }

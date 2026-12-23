@@ -497,22 +497,23 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     idx = document.createElement('div'); idx.className = 'bz-index';
     idx.innerHTML = `<h1>Boring — index</h1><p>Every route on this staging site (this page is /site-index: Webflow reserves the slug index) and every stand-alone mock-up made so far. Debug page: not part of the experience. Mock-up links open in Claude and only work for Simon.</p>
 <h2>Routes</h2><ul>
-${r('/', 'The title film (logo, blue line, crawl, music through Spotify), the tilt down to Brass Two over Quarry, the cut inside, then the navigator\u2019s seat with the star chart', ['real'], 'The current main path. Clicking a world lays in a course and hands off to that world\u2019s old arrival below.')}
+${r('/', 'The title film, the tilt down to Brass Two over Quarry, the cut inside, then the navigator\u2019s seat with the star chart', ['real'], 'The main path. A return visitor lands straight in the seat; the flight log replays the title film. Clicking CRYO jumps to the canopy; Rovner \u0026 Co still goes to its old arrival.')}
 ${r('/?old=opening', 'OLD opening: canyon launch, climb to orbit, lightspeed, then the old war room', ['old', 'scroll'], 'Kept for reference. Replaced by the title film and the navigator\u2019s seat.')}
 ${r('/?old=warroom', 'OLD war room: the star chart on the war-room screen', ['old'], 'Kept for reference. Replaced by the navigator\u2019s seat.')}
-${r('/cryo', 'OLD (still in use) CRYO arrival: drop-out over the ice moon, scanner, tags, landers, hover previews', ['real'], 'Tags LOGO, 3D, WEB, BRAND. Click a tag to dive.')}
-${r('/cryo/logo', 'CRYO logo: the approach beacon monument, then the logo viewer', ['real'], 'New viewer. Not yet inside the bible\u2019s thin work frame: the shell has no such frame yet.')}
-${r('/cryo/3d', 'CRYO 3D: the shield generator monument, then the viewer', ['monument real', 'viewer coming'], '')}
-${r('/cryo/web', 'CRYO web: the relay bunker monument, then the viewer', ['monument real', 'viewer coming'], '')}
-${r('/cryo/brand', 'CRYO brand: the supply depot, then the brand system viewer', ['real'], 'The depot painting plays with NO composite: the earlier composite (logo and sample-sheet styling) was rejected. Push goes straight into the brand viewer.')}
-${r('/rovner-co', 'Rovner & Co arrival: the same moon, turned and toned', ['variant'], 'Plain tags (WEBSITE, DESIGN SYSTEM, LOGO, ILLUSTRATION, ALPHABET), no hover previews yet. No monuments yet: a tag cuts straight to its viewer.')}
+${r('/cryo', 'Through the canopy: the drop-out over CRYO\u2019s ice moon from the navigator\u2019s seat, four sites tagged on the ice', ['real'], 'Pick a site to go down. The first time down to each site its landing shot plays, then the work; after that, straight to the work.')}
+${r('/cryo/logo', 'CRYO logo: the logo viewer, inside the work frame', ['real'], 'Reached from the canopy by the approach-beacon landing shot. The unreleased label and tray are not shown.')}
+${r('/cryo/3d', 'CRYO 3D: the shield-generator landing shot, then the viewer', ['landing real', 'viewer coming'], '')}
+${r('/cryo/web', 'CRYO web: the relay-bunker landing shot, then the viewer', ['landing real', 'viewer coming'], '')}
+${r('/cryo/brand', 'CRYO brand: the supply-depot landing shot, then the brand system viewer, inside the work frame', ['real'], 'The tray dieline and the label and carton applications are not shown (unreleased).')}
+${r('/rovner-co', 'OLD (still in use) Rovner \u0026 Co arrival: the same moon, turned and toned', ['old'], 'Plain tags (WEBSITE, DESIGN SYSTEM, LOGO, ILLUSTRATION, ALPHABET). A tag cuts straight to its viewer in the work frame. Not yet replaced by a canopy of its own.')}
 ${r('/rovner-co/alphabet', 'Rovner & Co alphabet viewer', ['real'], '')}
 ${r('/rovner-co/logo', 'Rovner & Co logo viewer', ['real'], '')}
 ${r('/rovner-co/website', 'Rovner & Co website', ['viewer coming'], '')}
 ${r('/rovner-co/design-system', 'Rovner & Co design system', ['viewer coming'], '')}
 ${r('/rovner-co/illustration', 'Rovner & Co illustration', ['viewer coming'], '')}
+${r('/about', 'Home: the briefing room at Quarry, reached by the recall switch from anywhere (the short jump home plays first) or directly', ['real'], 'The chart control goes back to the seat at the chart. The old About page content and the old war-room return are retired.')}
 </ul>
-<p style="margin-top:14px">Everything from the arrivals onward is the earlier build and has not been brought up to the bible yet. Home (bottom left in every viewer, or Esc) plays the old war-room return and lands in the old war room: the viewer switches off, the real AI-built war-room set, the screen redraws, push in, back to the war room.</p>
+<p style="margin-top:14px">Every viewer sits in the work frame: catalogue line, reel counter, recall switch, sound selector and the radio slot. The recall switch (or Esc in a viewer) plays the jump home to the briefing room. The old opening, old war room and old monuments are kept only for reference.</p>
 <h2>Parked and stand-ins</h2><ul>
 <li><span>Canyon launch</span><span><small>Parked; the opening uses its preview render as a stand-in.</small></span></li>
 <li><span>CRYO brand monument composite</span><span><small>Rejected; the depot plays without it until a new composite is made.</small></span></li>

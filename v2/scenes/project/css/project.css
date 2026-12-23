@@ -30,18 +30,13 @@ a{color:inherit;text-decoration:none}img,svg{display:block}
 .go{position:absolute;right:var(--pad);bottom:clamp(26px,5vh,58px);width:clamp(54px,5.6vw,108px);aspect-ratio:44/20;z-index:3;background:var(--acc);-webkit-mask:var(--ar) 100% 50%/100% 100% no-repeat;mask:var(--ar) 100% 50%/100% 100% no-repeat;--ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 20' preserveAspectRatio='xMaxYMid slice'%3E%3Cpath d='M0,9 H3 L5,7 L7,9 H33 V5 L44,10 L33,15 V11 H7 L5,13 L3,11 H0 Z'/%3E%3C/svg%3E");transition:transform .6s var(--out)}
 @media (hover:hover){.pc:hover .go{transform:translateX(14px)}}
 
-/* the website: she is closer here than on her own page */
-.o-woman{background:#fff}
-.her{position:absolute;right:clamp(0px,3vw,70px);top:3.5vh;height:122%;aspect-ratio:1000/1620;max-width:50vw}
-.her>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 0}
-.her .wk{opacity:0}
-.her .fl{-webkit-mask:url(../../rovnerweb/img/hero-mask.webp) 50% 0/contain no-repeat;mask:url(../../rovnerweb/img/hero-mask.webp) 50% 0/contain no-repeat;mix-blend-mode:screen}
-.her .fl i{position:absolute;inset:0;opacity:0;transition:opacity .4s ease calc((4 - var(--i))*.12s)}
-.her.lit .fl i{opacity:1;transition-delay:calc(.1s + var(--i)*.28s)}
-.her.lit .wk{animation:wink 1.1s ease 1.75s}
-@keyframes wink{0%,100%{opacity:0}8%,55%{opacity:1}65%{opacity:0}}
-/* her tower is the arrow's colour, so here it is white */
-.o-woman .go{background:#fff;right:calc(clamp(0px,3vw,70px) + 2.4vw)}
+/* the website: one of its own page headers. The house stands under a taller sky, the name is set in it,
+   and the picture drifts in towards the attic. --w is the picture's width; the art is 2400 wide, so its places are fractions of that */
+.o-raccoons{background:var(--cream);--w:max(104vw,min(147vw,232vh))}
+.o-raccoons img{position:absolute;right:0;bottom:calc(var(--w)*-.176);width:var(--w);height:auto;max-width:none;-webkit-mask:linear-gradient(#0000,#000 4%),linear-gradient(270deg,#0000,#000 .8%);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 4%),linear-gradient(270deg,#0000,#000 .8%);mask-composite:intersect;transform:scale(.93);transform-origin:79.4% 47%}
+.o-raccoons.seen img{transform:none;transition:transform 9s cubic-bezier(.22,.6,.25,1)}
+.o-raccoons .nm{bottom:calc(var(--w)*.2483 + .36em);font-size:calc(var(--w)*.095);line-height:0}
+.o-raccoons .go{bottom:calc(var(--w)*.262)}
 
 /* the alphabet: its own name, spelled in the real initials, each letter changing its company in turn */
 .o-initials{background:var(--cream)}
@@ -82,8 +77,11 @@ a{color:inherit;text-decoration:none}img,svg{display:block}
 
 @media (max-width:720px){
   .nm{font-size:24vw;bottom:auto;top:84px}
-  .go,.o-woman .go{bottom:22px;width:58px;right:var(--pad)}
-  .her{top:calc(84px + 25vw);right:auto;left:50%;transform:translateX(-50%);height:auto;width:104vw;max-width:none}
+  .go{bottom:22px;width:58px}
+  .o-raccoons{--w:387vw}
+  .o-raccoons img{right:-29.8vw;bottom:auto;top:calc(84px + 28.7vw)}
+  .o-raccoons .nm{font-size:24vw;line-height:.92;bottom:auto;top:84px}
+  .o-raccoons .go{bottom:auto;top:calc(84px + 28vw)}
   .sp{grid-template:repeat(4,1fr)/repeat(2,1fr);padding:0 2vw}
   .o-initials .go{display:none}
   .mk{width:86vw;top:52%}

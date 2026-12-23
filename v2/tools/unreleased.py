@@ -32,7 +32,7 @@ def brand():
 
 LAB = re.compile(r"\n[^\n]*x\.fillText\('CREATINE', 40, 260\);[^\n]*\n[^\n]*x\.fillText\('CITRUS', 256, 412\);[^\n]*\n[^\n]*x\.fillText\('5G OF', 40, 520\);[^\n]*\n[^\n]*x\.fillText\('2 FL OZ \(60ML\)', 476, 650\);")
 def shots():
-    for p in ('monument/fw.js', 'arrival/scan.js'):
+    for p in ('monument/fw.js', 'arrival/scan.js', 'canopy/scan.js'):
         if os.path.exists(os.path.join(SC, p)):
             wr(p, LAB.sub('\n    // plain unit: the mark on black, nothing else (the real label is not shown)', rd(p)))
 
@@ -41,7 +41,7 @@ def check():
     for root, _, files in os.walk(SC):
         for f in files:
             fp = os.path.join(root, f); rel = os.path.relpath(fp, SC)
-            if rel.split(os.sep)[0] in ('canopy', 'landing', 'home'): continue   # not live yet; checked when they are integrated
+            if rel.split(os.sep)[0] in ('landing', 'home') and not os.path.exists(os.path.join(SC, rel.split(os.sep)[0], 'READY')): continue   # still being built; checked once marked READY
             if f in ('label.svg', 'tray-flat.webp'): bad.append(rel)
             if f.endswith(('.html', '.js', '.svg', '.json')) and 'vendor' not in rel:
                 t = open(fp, encoding='utf-8', errors='ignore').read()

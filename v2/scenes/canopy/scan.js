@@ -1,9 +1,10 @@
-/* The hover: point at a kind of work and a survey ship comes over, drops a pale beam onto the ice and opens a scan
+/* (From the arrival pre-vis, landA/scan.js; the only change is that a scene may move the footprints: cfg.spots.)
+   The hover: point at a kind of work and a survey ship comes over, drops a pale beam onto the ice and opens a scan
    footprint there. Inside it the real CRYO work appears, drawn on or rising from the surface, lit by the same sun:
    LOGO  the beam traces the CRYO logo onto the ice path by path, like a survey drawing, then fills it in
-   3D    the CRYO shot rises out of the footprint as a real object, turning slowly, casting its shadow on the ice
+   3D    the shield generator's power cell rises out of the footprint on its cradle, turning slowly, its charge pulsing
    WEB   the drinkcryo.com recording plays in the footprint as a transmission (it rolls in, then settles)
-   BRAND CRYO's colours and type painted on the ice as landing-pad markings, big enough to read from orbit
+   BRAND the system painted on the ice: colour proportions, a type specimen, the 45 degree cut (never the logo)
    Each preview is a decal on the globe's surface (a patch of the sphere, so perspective is real) in the depth scene. */
 import * as THREE from 'three';
 
@@ -23,41 +24,23 @@ fetch('img/cryo-logo.svg').then(r => r.text()).then(txt => {
   const paths = [...doc.querySelectorAll('path')].map(p0 => { const d = p0.getAttribute('d'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p); const b = p.getBBox(); return { p: new Path2D(d), len: p.getTotalLength(), x: b.x }; });
   svg.remove(); paths.sort((a, b) => a.x - b.x); LOGO = { paths, w: vb[2], h: vb[3] };
 }).catch(() => {});
-const logoImg = new Image(); logoImg.src = 'img/cryo-logo.svg';
 
-// ---- the CRYO shot, built from the real product: a clear square 2 oz bottle, white ribbed cap, black label ----
-function labelTex() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 680; const x = c.getContext('2d');
-  const paint = () => {
-    x.fillStyle = '#0c0c0d'; x.fillRect(0, 0, 512, 680);
-    if (logoImg.complete && logoImg.naturalWidth) { const [lc, lx] = (() => { const k = document.createElement('canvas'); k.width = 300; k.height = 113; return [k, k.getContext('2d')]; })(); lx.drawImage(logoImg, 0, 0, 300, 113); lx.globalCompositeOperation = 'source-in'; lx.fillStyle = '#fff'; lx.fillRect(0, 0, 300, 113); x.drawImage(lc, 106, 52); }
-    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `700 62px ${HELV}`; x.fillText('CREATINE', 40, 260); x.fillText('SHOT', 40, 322);
-    x.fillStyle = '#FFDD00'; x.fillRect(110, 372, 292, 56); x.fillStyle = '#0c0c0d'; x.textAlign = 'center'; x.font = `700 36px ${HELV}`; x.fillText('CITRUS', 256, 412);
-    x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `700 62px ${HELV}`; x.fillText('5G OF', 40, 520); x.fillText('CREATINE', 40, 582);
-    x.font = `700 26px ${HELV}`; x.textAlign = 'right'; x.fillText('2 FL OZ (60ML)', 476, 650);
-    t.needsUpdate = true;
-  };
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  if (logoImg.complete) paint(); else logoImg.addEventListener('load', paint); paint();
-  return t;
-}
-export function makeShot() {
-  const g = new THREE.Group(), lab = labelTex();
-  const rr = (w, d, r) => { const s = new THREE.Shape(), x0 = -w / 2, y0 = -d / 2; s.moveTo(x0 + r, y0); s.lineTo(x0 + w - r, y0); s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + r); s.lineTo(x0 + w, y0 + d - r); s.quadraticCurveTo(x0 + w, y0 + d, x0 + w - r, y0 + d); s.lineTo(x0 + r, y0 + d); s.quadraticCurveTo(x0, y0 + d, x0, y0 + d - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0); return s; };
-  const ext = (w, d, r, h) => new THREE.ExtrudeGeometry(rr(w, d, r), { depth: h, bevelEnabled: false, curveSegments: 6 }).rotateX(-Math.PI / 2);
-  const pet = new THREE.MeshStandardMaterial({ color: 0xe9f0f4, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.38, depthWrite: false });
-  const juice = new THREE.MeshStandardMaterial({ color: 0xf1eee4, roughness: 0.5, transparent: true, opacity: 0.86 });
-  const body = new THREE.Mesh(ext(0.5, 0.5, 0.09, 0.74), pet); g.add(body);
-  const liq = new THREE.Mesh(ext(0.47, 0.47, 0.08, 0.66), juice); liq.position.y = 0.015; g.add(liq);
-  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.1, 28), pet); sh.position.y = 0.79; g.add(sh);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 28), pet); neck.position.y = 0.865; g.add(neck);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.17, 30), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.55, flatShading: true })); cap.position.y = 0.975; g.add(cap);
-  const lm = new THREE.MeshStandardMaterial({ map: lab, roughness: 0.6 }), blk = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.6 });
-  for (const [ax, rot, m] of [[0, 0, lm], [0, Math.PI, lm], [1, Math.PI / 2, blk], [1, -Math.PI / 2, blk]]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.53), m); p.position.y = 0.37; p.rotation.y = rot; p.translateZ(0.2525); g.add(p);
-  }
+// ---- what the 3D site keeps: the shield generator's power cell, on its loading cradle. Plain geometry, nothing of ours on it. ----
+export function makeCell() {
+  const g = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.5, metalness: 0.65 }), dark = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.7, metalness: 0.4 });
+  const core = new THREE.MeshStandardMaterial({ color: 0x9fdcff, emissive: 0x58c8ff, emissiveIntensity: 1.6, roughness: 0.3 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.45, metalness: 0.7 });
+  const add = (geo, mat, y, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.rotation.x = rx; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(0.3, 0.34, 0.08, 8), dark, 0.04);                      // foot
+  add(new THREE.CylinderGeometry(0.17, 0.17, 0.78, 10), core, 0.5);                      // the charge itself, seen through the cage
+  for (const y of [0.14, 0.38, 0.62, 0.86]) add(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 8), steel, y);   // collars
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.39, m = add(new THREE.BoxGeometry(0.05, 0.8, 0.05), steel, 0.5); m.position.x = Math.cos(a) * 0.235; m.position.z = Math.sin(a) * 0.235; }
+  add(new THREE.CylinderGeometry(0.2, 0.26, 0.1, 8), dark, 0.95);                         // cap
+  add(new THREE.TorusGeometry(0.11, 0.025, 6, 12), brass, 1.06);                          // lifting eye
+  g.userData.core = core;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return g;   // 1.06 units tall, base at y = 0
+  return g;   // about 1.1 units tall, base at y = 0
 }
 
 // ---- the four previews ----
@@ -66,7 +49,8 @@ export function makeScan(C, w, scene) {
   const site = k => C.sites.find(s => s.k === k);
   for (const k of Object.keys(SPOT)) {
     const s = site(k); if (!s) continue;
-    const o = SPOT[k], ctr = w.pt(s.fx + o.du, s.fy + o.dv), e1 = w.pt(s.fx + o.du + 0.01, s.fy + o.dv).sub(ctr), e2 = w.pt(s.fx + o.du, s.fy + o.dv + 0.01).sub(ctr);
+    const o = (C.cfg.spots && C.cfg.spots[k]) || SPOT[k], ctr = w.pt(s.fx + o.du, s.fy + o.dv), e1 = w.pt(s.fx + o.du + 0.01, s.fy + o.dv).sub(ctr), e2 = w.pt(s.fx + o.du, s.fy + o.dv + 0.01).sub(ctr);
+    if (C.cfg.faceSeat && w.baseBasis) { const bb = w.baseBasis(); e1.copy(bb.rt); e2.copy(bb.up).negate(); }   // square to the seat's view, so a preview reads upright through the glass
     e1.addScaledVector(ctr, -e1.dot(ctr)).normalize(); e2.addScaledVector(ctr, -e2.dot(ctr)).addScaledVector(e1, -e2.dot(e1)).normalize();
     // a patch of the sphere: a disc of radius R laid on the ice, upright toward the far horizon
     const geo = new THREE.CircleGeometry(1, 72), pos = geo.attributes.position, q = new V3();
@@ -79,8 +63,8 @@ export function makeScan(C, w, scene) {
     const lit = clamp(ctr.dot(w.sunDir) * 4 + 0.15, 0, 1);
     P[k] = { k, s, ctr, e1, e2, R: o.R, side: o.side, cv, x: cv.getContext('2d'), N, tex, mat, mesh, vis: 0, night: 1 - lit, drawn: -1 };
   }
-  // the 3D preview: the shot itself
-  const shot = makeShot(), SH = 0.07; shot.scale.setScalar(SH); shot.visible = false; scene.add(shot);
+  // the 3D preview: the generator's power cell, raised on its cradle for loading
+  const shot = makeCell(), SH = C.cfg.cellSize || 0.07; shot.scale.setScalar(SH); shot.visible = false; scene.add(shot);
   // the WEB preview: the recording of drinkcryo.com
   const vid = document.createElement('video'); Object.assign(vid, { muted: true, loop: true, playsInline: true, preload: 'none' }); vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.src = 'img/cryo-site.webm';
   const vidPoster = new Image(); vidPoster.src = 'img/cryo-site.jpg';
@@ -115,7 +99,7 @@ export function makeScan(C, w, scene) {
     },
     '3D'(p, t) {
       const { x, N } = p; x.clearRect(0, 0, N, N); ring(p, t);
-      const c = N / 2, f = sstep(0.1, 0.6, t);   // a ring of frost thrown up where the shot breaks the surface
+      const c = N / 2, f = sstep(0.1, 0.6, t);   // a ring of frost thrown up where the cell breaks the surface
       x.save(); x.strokeStyle = `rgba(240,246,255,${0.55 * f * (1 - sstep(1.2, 2.2, t))})`; x.lineWidth = N * 0.02; x.beginPath(); x.arc(c, c, N * 0.13 + f * N * 0.05, 0, 7); x.stroke(); x.restore();
     },
     WEB(p, t) {
@@ -136,27 +120,23 @@ export function makeScan(C, w, scene) {
       x.restore();
     },
     BRAND(p, t) {
+      // the system, never the logo: the colour proportions, a type specimen, the 45 degree cut
       const { x, N } = p; x.clearRect(0, 0, N, N);
       const c = N / 2, R = N * 0.47, rev = sstep(0.05, 1.0, t);   // painted by the beam sweeping across, left to right
       x.save(); x.beginPath(); x.rect(0, 0, N * rev * 1.05, N); x.clip();
-      // the pad: four colour bands round the rim, each with its hex code
-      const cols = [['#FFDD00', '#0c0c0d'], ['#FD0000', '#fff'], ['#0c0c0d', '#fff'], ['#FFFFFF', '#0c0c0d']], names = ['#FFDD00', '#FD0000', '#000000', '#FFFFFF'];
-      for (let i = 0; i < 4; i++) {
-        const a0 = -Math.PI * 0.75 + i * Math.PI / 2, a1 = a0 + Math.PI / 2 - 0.05;
-        x.strokeStyle = cols[i][0]; x.lineWidth = R * 0.2; x.beginPath(); x.arc(c, c, R * 0.88, a0, a1); x.stroke();
-        { const am = (a0 + a1) / 2, low = Math.sin(am) > 0.2; x.save(); x.translate(c, c); x.rotate(am + (low ? -Math.PI / 2 : Math.PI / 2)); x.fillStyle = cols[i][1]; x.font = `700 ${R * 0.1}px ${HELV}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(names[i], 0, low ? R * 0.88 : -R * 0.88); x.restore(); }
-      }
-      // the centre: CRYO stencilled big on a yellow band, the type named under it
-      x.fillStyle = '#FFDD00'; x.fillRect(c - R * 0.7, c - R * 0.26, R * 1.4, R * 0.44);
-      x.fillStyle = '#0c0c0d'; x.font = `700 ${R * 0.4}px ${HELV}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('CRYO', c, c - R * 0.03);
-      x.globalCompositeOperation = 'destination-out';   // stencil bridges
-      for (const fx of [-0.42, -0.14, 0.14, 0.42]) { x.fillRect(c + fx * R - R * 0.012, c - R * 0.2, R * 0.024, R * 0.06); x.fillRect(c + fx * R - R * 0.012, c + R * 0.07, R * 0.024, R * 0.06); }
-      x.globalCompositeOperation = 'source-over';
-      x.fillStyle = '#FD0000'; x.fillRect(c - R * 0.7, c + R * 0.2, R * 1.4, R * 0.06);
-      x.fillStyle = '#f4f4f2'; x.font = `700 ${R * 0.1}px ${HELV}`; x.fillText('HELVETICA NEUE', c, c + R * 0.4);
-      x.font = `500 ${R * 0.065}px ${HELV}`; x.fillText('BOLD · MEDIUM · ROMAN', c, c + R * 0.52);
-      // landing marks: chevrons in, a fine target cross
-      x.strokeStyle = '#f4f4f2'; x.lineWidth = R * 0.03; for (const an of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) { x.save(); x.translate(c, c); x.rotate(an); x.beginPath(); x.moveTo(-R * 0.06, -R * 0.66); x.lineTo(0, -R * 0.6); x.lineTo(R * 0.06, -R * 0.66); x.stroke(); x.restore(); }
+      x.save(); x.beginPath(); x.arc(c, c, R * 0.97, 0, 7); x.clip();
+      // black and white in proportion, divided by the cut
+      x.fillStyle = '#f4f4f2'; x.fillRect(c - R, c - R, 2 * R, 2 * R);
+      x.fillStyle = '#0c0c0d'; x.beginPath(); x.moveTo(c - R, c - R); x.lineTo(c + R * 0.42, c - R); x.lineTo(c - R * 0.42, c + R); x.lineTo(c - R, c + R); x.closePath(); x.fill();
+      // the ramp: the same cut as a shape, stepping up on the white side
+      x.fillStyle = '#0c0c0d'; x.beginPath(); x.moveTo(c + R * 0.2, c + R * 0.62); x.lineTo(c + R * 0.62, c + R * 0.2); x.lineTo(c + R * 0.86, c + R * 0.2); x.lineTo(c + R * 0.86, c + R * 0.62); x.closePath(); x.fill();
+      // yellow, once and small; red, a hairline
+      x.fillStyle = '#FFDD00'; x.fillRect(c + R * 0.44, c - R * 0.6, R * 0.2, R * 0.2);
+      x.strokeStyle = '#FD0000'; x.lineWidth = R * 0.014; x.beginPath(); x.moveTo(c - R, c + R * 0.3); x.lineTo(c + R, c + R * 0.3); x.stroke();
+      // the specimen
+      x.fillStyle = '#f4f4f2'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = `700 ${R * 0.62}px ${HELV}`; x.fillText('Aa', c - R * 0.78, c + R * 0.16);
+      x.font = `700 ${R * 0.115}px ${HELV}`; x.fillText('0123456789', c - R * 0.66, c + R * 0.5);
+      x.restore();
       // weathering: the paint is on ice and has been flown over
       x.globalCompositeOperation = 'destination-out'; let s = 77; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${rn() * 0.5})`; const z = 1 + rn() * 4; x.fillRect(rn() * N, rn() * N, z, z * 0.6); }
@@ -198,6 +178,7 @@ export function makeScan(C, w, scene) {
           const n = s3.ctr.clone().normalize();
           shot.position.copy(n).multiplyScalar(1 - SH * 1.08 * (1 - up));
           shot.quaternion.setFromUnitVectors(new V3(0, 1, 0), n).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), rm ? 0.6 : T * 0.45));
+          shot.userData.core.emissiveIntensity = rm ? 1.6 : 1.2 + 0.9 * Math.sin(T * 2.4) * up;
         }
       }
       // the recording only plays while it is showing

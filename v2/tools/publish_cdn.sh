@@ -16,3 +16,4 @@ mk() { # branch, paths...
 S=v2/scenes
 mk cdn-a v2/shell v2/vendor $S/title $S/seat $S/cryologo $S/intro $S/warroom $S/monument $S/brand $S/alphabet $S/logo $S/return $S/soon
 mk cdn-b v2/vendor $S/arrival
+mk cdn-c v2/vendor $S/canopy

@@ -311,7 +311,9 @@ canvas.sky{background:var(--void)}
     if (gBusy || leaving) return; gBusy = true; SND.init(); clearTimeout(gTimer);
     if (gf < 2) { gSet(1); SND.play('latch', { gain: 0.5 }); await wait(RM ? 0 : 80); gSet(2); await wait(RM ? 0 : 110); }
     gSet(3); SND.play('clack_a', { gain: 0.8, rate: 0.9 }); RADIO.clear(); RADIO.say('Brass Two', 'Coming home, Quarry.', 1500); RADIO.say('Quarry', "Door's open.", 2000);
-    closeLog(); if (window.CHART && chartOn) { await wait(500); CHART.idle(); CHART.start(); SND.play('tick_a', { gain: 0.4 }); }
+    closeLog();
+    if (B && B.home) { await wait(RM ? 300 : 1100); SND.fadeAll(0.5); B.home(); return; }   // the recall: the shell plays the jump home
+    if (window.CHART && chartOn) { await wait(500); CHART.idle(); CHART.start(); SND.play('tick_a', { gain: 0.4 }); }
     await wait(1400); gSet(2); SND.play('tick_a', { gain: 0.3, rate: 1.2 }); gBusy = false; gWant = guard.matches(':hover') ? 2 : 0; gStep();
   });
   // the logbook

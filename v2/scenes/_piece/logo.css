@@ -31,13 +31,21 @@ img,svg{display:block}
 .world{background:var(--bg3);color:var(--fg3);padding:clamp(60px,10vh,120px) 0}
 .use{margin:0 0 clamp(56px,9vh,110px)}.use:last-child{margin-bottom:0}
 .use .cap{padding:0 var(--pad);margin-bottom:18px;opacity:.66}
+/* a capture of the real thing, edge to edge */
+.full img{width:100%;height:auto}
 /* a site's header, as captured: larger than life, running off the right edge */
 .strip{overflow:hidden}
 .strip img{width:190%;max-width:none;height:auto}
+/* the mark as it behaves in the wild: at rest it is the name alone; under the pointer, or tapped, the rest of it runs out */
+.hov{display:block;width:min(80vw,1320px);margin:0 auto;padding:clamp(24px,6vh,70px) 0 clamp(30px,7vh,84px);background:none;border:0;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hov .ll,.hov .lr{transform:scaleX(0);transition:transform .35s cubic-bezier(.6,0,.2,1)}
+.hov .dm{transform:scale(0);transition:transform .25s ease}
+.hov.on .ll,.hov.on .lr,.hov:focus-visible .ll,.hov:focus-visible .lr{transform:scaleX(1)}
+.hov.on .dm,.hov:focus-visible .dm{transform:scale(1)}
+@media (hover:hover){.hov:hover .ll,.hov:hover .lr{transform:scaleX(1)}.hov:hover .dm{transform:scale(1)}}
 /* something wide, edge to edge; on a phone it is taller than the screen is wide, and scrolls sideways */
 .wide{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.wide::-webkit-scrollbar{display:none}
 .wide img{width:100%;height:auto}
-.stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
 
 /* 4. one thing to play with */
 .play{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:var(--bg4);color:var(--fg4)}
@@ -45,7 +53,7 @@ img,svg{display:block}
 /* two things side by side: the object, and where it lives */
 .play.two{grid-template-columns:1.25fr 1fr;padding:0 var(--pad)}
 /* tilt: an object that turns under the pointer */
-.tilt{width:min(56vh,74vw,540px);aspect-ratio:1;perspective:900px;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.tilt{width:min(56vh,74vw,540px);aspect-ratio:1;perspective:900px;touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer}
 .tilt .obj{position:relative;width:100%;height:100%;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .8s cubic-bezier(.34,1.3,.5,1);box-shadow:0 40px 70px rgba(0,0,0,.42)}
 .tilt img{width:100%;height:100%}
 .tilt .sh{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,236,190,.4) 45%,transparent 60%) no-repeat;background-size:250% 100%;background-position:var(--gx,120%) 0;mix-blend-mode:screen;pointer-events:none;transition:background-position .9s var(--out)}
@@ -59,7 +67,6 @@ img,svg{display:block}
   .strip img{width:150%}
   .play.two{grid-template-columns:1fr;padding:120px 0 70px;gap:70px}
   .wide img{width:auto;height:62vh;height:62svh;max-width:none}
-  .stage{aspect-ratio:390/600}
   .grounds{--mw:74vw}
 }
 @media (prefers-reduced-motion:reduce){

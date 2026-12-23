@@ -24,18 +24,31 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); draw();
   }
 
-  // ---------- 3. a stage that plays the client's own entrance, once, when it comes into view (Rovner & Co's door)
-  $$('[data-stage="door"]').forEach(el => { if (typeof introStage !== 'function') return; const st = introStage(el, {}); seen(el, () => st.play()); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => st.build(), 150); }); });
-  // something wide starts on the part that matters
-  $$('.wide[data-at]').forEach(el => { const go = () => { el.scrollLeft = (el.scrollWidth * +el.dataset.at) - el.clientWidth / 2; }; const im = $('img', el); if (im.complete) go(); else im.addEventListener('load', go); });
+  // ---------- 3. in the world
+  // the mark as it behaves in the wild: a tap does what the pointer does; it shows itself once when it comes into view
+  $$('.hov').forEach(h => { h.addEventListener('click', () => h.classList.toggle('on')); seen(h, () => { if (RM) { h.classList.add('on'); return; } setTimeout(() => h.classList.add('on'), 250); setTimeout(() => h.classList.remove('on'), 1900); }, .6); });
+  // something wider than the screen starts on the part that matters, then travels slowly so that all of it is seen; a finger takes over
+  $$('.wide').forEach(el => {
+    const im = $('img', el); let vis = false, hold = 0, dir = 1, x = 0, raf = 0, last = 0;
+    const go = () => { x = el.scrollLeft = Math.max(0, el.scrollWidth * +(el.dataset.at || 0) - el.clientWidth / 2); }; if (im.complete) go(); else im.addEventListener('load', go);
+    const step = now => { raf = 0; if (!vis) return; const max = el.scrollWidth - el.clientWidth, dt = Math.min(50, now - last); last = now;
+      if (max > 20 && now > hold) { if (Math.abs(el.scrollLeft - x) > 3) x = el.scrollLeft; x += dir * dt * .03; if (x >= max) { x = max; dir = -1; hold = now + 1200; } if (x <= 0) { x = 0; dir = 1; hold = now + 1200; } el.scrollLeft = x; }
+      raf = requestAnimationFrame(step); };
+    for (const k of ['pointerdown', 'touchstart', 'wheel']) el.addEventListener(k, () => { hold = performance.now() + 4000; }, { passive: true });
+    el.addEventListener('touchmove', () => { hold = performance.now() + 4000; }, { passive: true });
+    if (!RM) new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis && !raf) { last = performance.now(); hold = last + 900; raf = requestAnimationFrame(step); } }, { threshold: .4 }).observe(el);
+  });
 
-  // ---------- 4a. tilt
+  // ---------- 4a. tilt: the pointer turns it; on a touch screen a finger dragged across it does (up and down still scrolls), and a tap leans it
   $$('.tilt').forEach(pl => {
-    if (RM) return; const set = (rx, ry, gx) => { pl.style.setProperty('--rx', rx + 'deg'); pl.style.setProperty('--ry', ry + 'deg'); pl.style.setProperty('--gx', gx + '%'); }; let tap = false;
-    pl.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = pl.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; set((-dy * 20).toFixed(1), (dx * 24).toFixed(1), (60 - dx * 120).toFixed(0)); });
+    if (RM) return; const set = (rx, ry, gx) => { pl.style.setProperty('--rx', rx + 'deg'); pl.style.setProperty('--ry', ry + 'deg'); pl.style.setProperty('--gx', gx + '%'); }; let tap = false, down = null, moved = false;
+    const lean = e => { const r = pl.getBoundingClientRect(), dx = Math.max(-.6, Math.min(.6, (e.clientX - r.left) / r.width - .5)), dy = Math.max(-.6, Math.min(.6, (e.clientY - r.top) / r.height - .5)); set((-dy * 20).toFixed(1), (dx * 26).toFixed(1), (60 - dx * 120).toFixed(0)); };
+    pl.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') return lean(e); if (!down) return; if (Math.abs(e.clientX - down.x) > 6) moved = true; if (moved) lean(e); });
     pl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(0, 0, 120); });
-    pl.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') return; tap = !tap; tap ? set(9, -17, 20) : set(0, 0, 120); });
-    seen(pl, () => { set(7, -14, 30); setTimeout(() => { if (!tap) set(0, 0, 120); }, 1100); }, .6);   // it shows what it does, once
+    pl.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { down = { x: e.clientX }; moved = false; } });
+    const up = e => { if (e.pointerType === 'mouse' || !down) return; down = null; if (moved || e.type === 'pointercancel') { tap = false; set(0, 0, 120); } else { tap = !tap; tap ? set(9, -17, 20) : set(0, 0, 120); } };
+    pl.addEventListener('pointerup', up); pl.addEventListener('pointercancel', up);
+    seen(pl, () => { set(7, -14, 30); setTimeout(() => { if (!tap && !down) set(0, 0, 120); }, 1100); }, .6);   // it shows what it does, once
   });
 
   // ---------- 4b. grounds: the mark goes where the pointer goes, and takes each ground's ink as it crosses

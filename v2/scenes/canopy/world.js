@@ -112,7 +112,7 @@ function globeWorld(st, cfg) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, fog: false }))); }
   // the one sky this moon has: the sun low behind the upper-left limb, a ringed giant low on the right, partly behind the limb
-  const sunSpr = new THREE.Group(), giant = new THREE.Group(), shineDir = new THREE.Vector3(0, 1, 0), cam0 = new THREE.Vector3(), limb = { f: new THREE.Vector3(), r: new THREE.Vector3(), nad: new THREE.Vector3(), th: 0 };
+  let giantTex = null; const sunSpr = new THREE.Group(), giant = new THREE.Group(), shineDir = new THREE.Vector3(0, 1, 0), cam0 = new THREE.Vector3(), limb = { f: new THREE.Vector3(), r: new THREE.Vector3(), nad: new THREE.Vector3(), th: 0 };
   function baseCam() {   // where the arrival camera sits, and the frame of its horizon: nadir, forward along the ground, right
     const tgt = pt(0.5, 0.52), N = tgt.clone(), upT = up0.clone().addScaledVector(N, -up0.dot(N)).normalize();
     const tilt = TILT * sstep(0.04, 0.5, ALT) + 0.05; cam0.copy(tgt).addScaledVector(N.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(upT, -Math.sin(tilt)), ALT);
@@ -121,13 +121,10 @@ function globeWorld(st, cfg) {
   // a direction from the arrival camera: az radians round the horizon from straight ahead (right is positive), el radians above the limb
   const skyDir = (az, el, o = new THREE.Vector3()) => { const th = limb.th + el; return o.copy(limb.nad).multiplyScalar(Math.cos(th)).addScaledVector(limb.f, Math.sin(th) * Math.cos(az)).addScaledVector(limb.r, Math.sin(th) * Math.sin(az)).normalize(); };
   if (cfg.giant) {
-    const G = cfg.giant, [bc, bx] = cnv(512, 256), R2 = rng(G.seed || 9);
-    // banded cloud tops, drawn once: cold slate blues, a few pale zones, soft turbulence
-    const bands = []; let y = 0; while (y < 256) { const h = 6 + R2() * 26, l = 0.34 + R2() * 0.5; bands.push([y, h, l, R2()]); y += h; }
-    for (const [y0, h, l, q] of bands) { const g = bx.createLinearGradient(0, y0, 0, y0 + h), c = a => `rgb(${Math.round((118 + 60 * q) * a)},${Math.round((138 + 44 * q) * a)},${Math.round((168 + 22 * q) * a)})`; g.addColorStop(0, c(l)); g.addColorStop(0.5, c(l * 1.1)); g.addColorStop(1, c(l * 0.94)); bx.fillStyle = g; bx.fillRect(0, y0, 512, h + 1); }
-    bx.globalAlpha = 0.07; for (let i = 0; i < 260; i++) { const yy = R2() * 256, w = 30 + R2() * 160; bx.fillStyle = R2() < 0.5 ? '#dfe8f2' : '#27323f'; bx.beginPath(); bx.ellipse(R2() * 512, yy, w, 1 + R2() * 2.4, 0, 0, 7); bx.fill(); }
-    const gt = new THREE.CanvasTexture(bc); gt.colorSpace = THREE.SRGBColorSpace; gt.wrapS = THREE.RepeatWrapping;
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshStandardMaterial({ map: gt, roughness: 1, metalness: 0, emissive: 0x0a0f16, emissiveIntensity: 1 }));
+    const G = cfg.giant;
+    // its cloud tops: NASA's Cassini map of a real gas giant, mirrored, its great spot taken out, thrown into this sky's slate palette
+    giantTex = () => getTexture('img/giant.webp').then(t => { t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; const m = giant.userData.ball.material; m.map = t; m.color.set(0xffffff); m.emissiveMap = t; m.emissive.set(0x97948e); m.emissiveIntensity = cfg.giant.night ?? 0.15; m.needsUpdate = true;   /* its night side is never quite black: the rings throw light back on it */ }).catch(() => {});
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshStandardMaterial({ color: 0x8494ac, roughness: 1, metalness: 0, emissive: 0x0a0f16, emissiveIntensity: 1 }));
     // the rings: thin bands with gaps, lit by the same sun, and the planet's shadow falling across them
     const [rc, rx] = cnv(512, 4); for (let i = 0; i < 512; i++) { const f = i / 511; let a = 0.55 + 0.4 * Math.sin(f * 37) * Math.sin(f * 11 + 1); if (f > 0.43 && f < 0.5) a *= 0.12; if (f > 0.8 && f < 0.83) a *= 0.2; a *= sstep(0, 0.04, f) * (1 - sstep(0.94, 1, f)); const v = 150 + 70 * Math.sin(f * 9 + 2); rx.fillStyle = `rgba(${v},${v * 0.96},${v * 0.88},${clamp(a)})`; rx.fillRect(i, 0, 1, 4); }
     const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace;
@@ -180,12 +177,12 @@ function globeWorld(st, cfg) {
     const a = getTexture(innerWidth < 700 ? 'img/ice-col-1k5.webp' : 'img/ice-col-2k.webp').then(t => { t.anisotropy = 8; mat.map = t; mat.needsUpdate = true; });
     const b = getTexture(innerWidth < 700 ? 'img/ice-bump-1k.webp' : 'img/ice-bump.webp', false).then(t => { mat.bumpMap = t; mat.displacementMap = t; mat.displacementScale = 0.006; mat.displacementBias = -0.003; mat.needsUpdate = true; });
     if (clouds) getTexture('img/clouds.webp').then(t => { clouds.material.map = t; clouds.material.needsUpdate = true; cshadow.material.map = t; cshadow.material.needsUpdate = true; clouds.visible = cshadow.visible = true; }).catch(() => {});
-    return (loaded = Promise.all([a, b]));
+    return (loaded = Promise.all([a, b, giantTex && giantTex()]));
   }
   let loaded = null;
   const W_ = {
     kind: 'globe', el: cv, sites: cfg.sites || GLOBE_SITES, cv,
-    resize(w, h) { W = w; H = h; PR = Math.min(devicePixelRatio || 1, W < 600 ? 1.25 : 1.5); const fv = (cfg.fovTall && H > W * 1.05) ? cfg.fovTall : (cfg.fov || 40); camera.fov = fv; KF = 2 * Math.tan(fv * Math.PI / 360); { const tv = H > W * 1.05; PITCH = (cfg.pitchTall != null && tv) ? cfg.pitchTall : (cfg.pitch || 0); if (tv !== tallV) { tallV = tv; aim(); setSun(0.2); if (W_.onLayout) W_.onLayout(tv); } } cv.width = Math.round(W * PR); cv.height = Math.round(H * PR); camera.aspect = W / H; camera.updateProjectionMatrix(); },
+    resize(w, h) { W = w; H = h; PR = cfg.capPR || Math.min(devicePixelRatio || 1, W < 600 ? 1.25 : 1.5); const fv = (cfg.fovTall && H > W * 1.05) ? cfg.fovTall : (cfg.fov || 40); camera.fov = fv; KF = 2 * Math.tan(fv * Math.PI / 360); { const tv = H > W * 1.05; PITCH = (cfg.pitchTall != null && tv) ? cfg.pitchTall : (cfg.pitch || 0); if (tv !== tallV) { tallV = tv; aim(); setSun(0.2); if (W_.onLayout) W_.onLayout(tv); } } cv.width = Math.round(W * PR); cv.height = Math.round(H * PR); camera.aspect = W / H; camera.updateProjectionMatrix(); },
     clampC: (x, y) => [clamp(x, cfg.sites ? -0.3 : 0.06, 0.94), clamp(y, cfg.sites ? -0.6 : 0.08, 0.92)],
     view(x, y, zz, t, o) {
       cx = x; cy = y; z = zz; T = t;
@@ -514,7 +511,7 @@ function depth(C) {
     ready = true; r.shadowMap.enabled = true;
     A.copy(w.pt(TA[0], TA[1])); Sp.copy(A).multiplyScalar(1 + HS);
     tether.position.copy(A); tether.scale.set(1, HS, 1); tether.quaternion.setFromUnitVectors(new V3(0, 1, 0), A.clone().normalize());
-    getShip('gate').then(gl => { station = fit(gl, ST_R * 2, ns); station.position.copy(Sp); station.lookAt(Sp.clone().multiplyScalar(2)); station.visible = true; }).catch(() => {});
+    getShip('gate').then(gl => { station = fit(gl, ST_R * 2, ns); station.position.copy(Sp); station.lookAt(Sp.clone().multiplyScalar(2)); station.visible = true; station.userData.born = -1; fade3(station, 0); }).catch(() => {});
     for (const L of LANDERS) {
       if (!L.loop) { L.D0 = w.pt(...L.from); L.Ds = w.pt(...L.s0); L.Dm = w.pt(...L.s1); L.Ds2 = w.pt(...L.s2); L.DL = w.pt(...L.land); } else L.DL = w.pt(L.loop[0], L.loop[1]);
       getShip(L.k).then(gl => { L.g = fit(gl, L.len || 0.028, ns, C.cfg.noseFix?.[L.k]); L.born = -1; }).catch(() => {});
@@ -576,7 +573,7 @@ function depth(C) {
     if (r && ready) {
       if (!envDone) { envDone = true; ns.environment = duskEnv(r); ss.environment = ns.environment; }
       nl.position.copy(w.sunDir).multiplyScalar(4); sl.position.copy(w.sunDir); if (w.shineDir) { gs1.position.copy(w.shineDir); gs2.position.copy(w.shineDir); }
-      if (station) station.rotateZ(rm ? 0 : dt * 0.04);
+      if (station) { station.rotateZ(rm ? 0 : dt * 0.04); const u = station.userData; if (u.born < 0) u.born = T; if (!u.in) { const k = clamp((T - u.born) / 0.9); fade3(station, k); u.in = k >= 1; } }
       for (let i = 0; i < lifts.length; i++) { const f = rm ? (i + 0.5) / 3 : ((T * 0.012 + i / 3) % 1); lifts[i].position.copy(A).lerp(Sp, 0.04 + f * 0.9); lifts[i].quaternion.copy(tether.quaternion); }
       // ---- the hover: which site is being shown, and which lander does the showing ----
       const want = F.want || null, diveK = F.diveK || null;
@@ -680,7 +677,7 @@ function depth(C) {
         g.strokeStyle = `rgba(255,238,222,${0.35 * ba})`; g.lineWidth = 1; g.beginPath(); g.moveTo(sx, sy); g.lineTo(lo[0], lo[1]); g.moveTo(sx, sy); g.lineTo(hi[0], hi[1]); g.stroke();
         g.restore();
       }
-      const PR = Math.min(devicePixelRatio || 1, 1.5); r.setPixelRatio(PR); const sz = r.getSize(new THREE.Vector2()); if (sz.x !== W || sz.y !== H) r.setSize(W, H, false);
+      const PR = C.cfg.capPR || Math.min(devicePixelRatio || 1, 1.5); r.setPixelRatio(PR); const sz = r.getSize(new THREE.Vector2()); if (sz.x !== W || sz.y !== H) r.setSize(W, H, false);
       r.render(ns, w.camera);
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(r.domElement, 0, 0, g.canvas.width, g.canvas.height); g.restore();
       // the 2D light of it all
@@ -822,7 +819,8 @@ export function mountCanopy(st, cfg, io) {
   const feats = [];
   if (world) { for (const f of cfg.features || []) { const r = FEATURES[f](C); (Array.isArray(r) ? r : [r]).forEach(x => feats.push(x)); } feats.push(structures(C)); feats.sort((a, b) => a.layer - b.layer); }
 
-  let W = 1, H = 1, D = 1, T = 0, t0 = 0, phase = 'load', wakeT = -1, liveT = -1, leaveT = -1, picked = null, sweepT = -1, sweepDone = false;
+  const T00 = 100;   // the scene's clock always starts here, so the first live frame is the frame the still was taken from
+  let W = 1, H = 1, D = 1, T = T00, t0 = 0, held = !!cfg.freeze, heldN = 0, revealT = -1, phase = 'load', wakeT = -1, liveT = -1, leaveT = -1, picked = null, sweepT = -1, sweepDone = false;
   const cam = { cx: 0.5, cy: 0.52, z: BASEZ };
   let mx = 0.5, my = 0.5, smx = 0.5, smy = 0.5, ptr = { x: -99, y: -99, on: false }, hover = null, sel = null, onRunner = false, kbd = null;
   const ships = { runner: { a: 1 }, visor: { a: 1 }, lander: { a: 0, dx: 0, dy: 0, dz: 0, roll: 0 } };
@@ -832,7 +830,7 @@ export function mountCanopy(st, cfg, io) {
   const emit = (e, d) => { try { io.on && io.on(e, d); } catch (err) { console.error(err); } };
 
   function resize() {
-    const r = st.getBoundingClientRect(); W = Math.max(2, Math.round(r.width)); H = Math.max(2, Math.round(r.height)); D = Math.min(devicePixelRatio || 1, W < 600 ? 1.25 : 1.5);
+    const r = st.getBoundingClientRect(); W = Math.max(2, Math.round(r.width)); H = Math.max(2, Math.round(r.height)); D = cfg.capPR || Math.min(devicePixelRatio || 1, W < 600 ? 1.25 : 1.5);
     if (world) world.resize(W, H); P.resize(W, H);
     for (const [c, x] of [[fxc, fxx], [fgc, fgx], [bg, bgx]]) { c.width = Math.round(W * D); c.height = Math.round(H * D); c.style.width = W + 'px'; c.style.height = H + 'px'; x.setTransform(D, 0, 0, D, 0, 0); }
   }
@@ -842,10 +840,12 @@ export function mountCanopy(st, cfg, io) {
   const TL = { cut: 0.55, wake: 1.6, sweep: 1.95, sweepDur: 1.6 };
   function drop(opts = {}) {     // out of the jump
     if (phase !== 'load') return;
-    if (opts.back || !world) { phase = 'orbit'; t0 = T - 9; wakeT = T - 3; liveT = T; sweepDone = true; SITES.forEach(s => { s.tag = T - 2; }); emit('cut', { back: true }); emit('wake', { back: true }); emit('live', { back: true }); return; }
+    if (opts.back || !world) { T = clock = T00; revealT = T; phase = 'orbit'; t0 = T - 9; wakeT = T - 3; liveT = T; sweepDone = true; SITES.forEach(s => { s.tag = T - 2; }); emit('cut', { back: true }); emit('wake', { back: true }); emit('live', { back: true }); return; }
+    // straight here, no jump behind us: the still is already on the glass. Draw the same frame under it, then let it go.
+    if (opts.direct) { phase = 'drop'; held = true; heldN = 0; T = clock = T00; t0 = T - TL.cut; drop.cut = 1; cam.z = BASEZ; return; }
     phase = 'drop'; t0 = T; emit('drop');
   }
-  function skip() { if (phase !== 'drop') return; const u = T - t0; if (u < TL.cut) { t0 = T - TL.cut; return; } t0 = T - 9; if (wakeT < 0) { wakeT = T - 1; emit('wake', { skip: true }); } SITES.forEach(s => { if (!s.tag) s.tag = T; }); sweepDone = true; phase = 'orbit'; liveT = T; emit('live', { skip: true }); }
+  function skip() { if (phase !== 'drop' || held) return; const u = T - t0; if (u < TL.cut) { t0 = T - TL.cut; return; } t0 = T - 9; if (wakeT < 0) { wakeT = T - 1; emit('wake', { skip: true }); } SITES.forEach(s => { if (!s.tag) s.tag = T; }); sweepDone = true; phase = 'orbit'; liveT = T; emit('live', { skip: true }); }
   function pick(s) { if (phase !== 'orbit' || !s) return; needLander(); phase = 'leave'; leaveT = T; picked = s; hover = sel = null; emit('pick', s); }
   function resume() { if (phase !== 'leave') return; phase = 'orbit'; picked = null; leaveT = -1; ships.lander.a = 0; }
 
@@ -933,15 +933,20 @@ export function mountCanopy(st, cfg, io) {
     bgx.clearRect(0, 0, W, H);
     let worldOp = 0, blur = 0, fl = 0, shx = 0, shy = 0, pitch = 0, roll = 0;
     if (!world) { drawStars(); }
-    if (phase === 'load') { if (world) drawStreaks(0); }
+    if (phase === 'load') { if (world && !cfg.still) drawStreaks(0); }
     else if (phase === 'drop') {
-      if (u < TL.cut) { if (!rm) drawStreaks(u); fl = sstep(TL.cut - 0.16, TL.cut, u) * 0.95; }
+      if (revealT >= 0 || held) {   // no jump: no flash, no jolt; the instruments wake and the runner sweeps
+        worldOp = 1; cam.z = BASEZ;
+        if (held && !cfg.freeze && ++heldN > 2) { held = false; revealT = T; emit('cut', { direct: true }); }
+      } else if (u < TL.cut) { if (!rm) drawStreaks(u); fl = sstep(TL.cut - 0.16, TL.cut, u) * 0.95; }
       else {
         if (!drop.cut) { drop.cut = 1; emit('cut', {}); }
         const k = u - TL.cut; worldOp = 1; fl = 0.95 * (1 - out(k / 0.75));
         if (!rm) { cam.z = BASEZ + 0.55 * (1 - out(k / 1.5)); blur = 5 * (1 - out(k / 0.5));
           // the jolt: the boat pitches and rings, then settles
           const j = Math.exp(-k * 3.2); pitch = 0.05 * j * Math.cos(k * 15); roll = 0.018 * j * Math.sin(k * 11 + 1); shx = 60 * j * Math.sin(k * 41); shy = 60 * j * Math.cos(k * 33); }
+      }
+      if (!held && u >= TL.cut) {
         if (wakeT < 0 && u >= TL.wake) { wakeT = T; emit('wake', {}); }
         if (u >= TL.sweep && sweepT < 0) { sweepT = T; emit('sweep', {}); if (rm) { SITES.forEach(s => { if (!s.tag) { s.tag = T; emit('tag', s); } }); sweepDone = true; } }
         if (sweepDone || (sweepT > 0 && T - sweepT > TL.sweepDur + 0.1)) { sweepDone = true; SITES.forEach(s => { if (!s.tag) s.tag = T; }); phase = 'orbit'; liveT = T; cam.z = BASEZ; emit('live', {}); }
@@ -950,8 +955,9 @@ export function mountCanopy(st, cfg, io) {
 
     if (world) {
       const live = phase === 'orbit';
-      const dx = rm ? 0 : 0.004 * Math.sin(T * 0.11) * (live ? 1 : 0.4), dy = rm ? 0 : 0.003 * Math.sin(T * 0.083 + 1) * (live ? 1 : 0.4);
-      world.view(cam.cx + dx, cam.cy + dy, cam.z, T, { op: worldOp, blur, shx, shy, mx: rm ? 0.5 : smx, my: rm ? 0.5 : smy, scroll: 0, pitch, roll });
+      const VT = T - T00, sw = revealT >= 0 ? sstep(0.9, 3.2, T - revealT) : held ? 0 : 1, lv = live || revealT >= 0 || held ? 1 : 0.4;   // drift and the pointer ease in after the still has gone
+      const dx = rm ? 0 : 0.004 * Math.sin(VT * 0.11) * lv, dy = rm ? 0 : 0.003 * (Math.sin(VT * 0.083 + 1) * lv - Math.sin(1) * (1 - sw));
+      world.view(cam.cx + dx, cam.cy + dy, cam.z, VT, { op: worldOp, blur, shx, shy, mx: rm ? 0.5 : 0.5 + (smx - 0.5) * sw, my: rm ? 0.5 : 0.5 + (smy - 0.5) * sw, scroll: 0, pitch, roll });
       if (worldOp > 0.01) world.render();
     }
     flash.style.opacity = fl;
@@ -1008,13 +1014,15 @@ export function mountCanopy(st, cfg, io) {
     if (sel === h) pick(h); else { sel = h; needLander(); h.hotT = T; emit('hover', { site: h, src: 'touch' }); }
   });
   let last = performance.now(), raf = 0, vis = true;
-  let clock = performance.now() / 1000; const SLOW = cfg.slow || 1;   // a slowed clock, for looking at the drop-out frame by frame
-  const tick = now => { const real = Math.min(0.25, (now - last) / 1000) / SLOW, dt = Math.min(0.05, real); last = now; clock += real; if (vis) { try { frame(clock, dt); } catch (err) { if (!tick.err) { tick.err = 1; console.error(err); } } } raf = requestAnimationFrame(tick); };
+  let clock = T00; const SLOW = cfg.slow || 1;   // a slowed clock, for looking at the drop-out frame by frame
+  const tick = now => { const real = Math.min(0.25, (now - last) / 1000) / SLOW, dt = held ? 0 : Math.min(0.05, real); last = now; if (!held) clock += real; if (vis) { try { frame(clock, dt); } catch (err) { if (!tick.err) { tick.err = 1; console.error(err); } } } raf = requestAnimationFrame(tick); };
   document.addEventListener('visibilitychange', () => { vis = !document.hidden; last = performance.now(); });
   raf = requestAnimationFrame(tick);
   // only the moon has to be here to drop out; the fleet's models are asked for at the cut and fade in on station
   const ready = world ? Promise.resolve(world.start()) : Promise.resolve();
   return { ready, gl: !!world, drop, skip, pick: k => pick(byK(k)), resume, phase: () => phase, world,
+    // what is outside the glass right now, as one picture (how the stills are taken)
+    snap() { const c = document.createElement('canvas'); c.width = world.cv.width; c.height = world.cv.height; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); for (const l of [world.cv, fxc, fgc]) x.drawImage(l, 0, 0, c.width, c.height); return c.toDataURL('image/png'); },
     focus(k) { kbd = k ? byK(k) : null; if (kbd) { kbd.hotT = T; emit('hover', { site: kbd, src: 'keys' }); } else emit('hover', null); },
     sites: () => SITES.map(s => ({ k: s.k, x: s.hx, y: s.hy, lx: (s.ex + s.lx) / 2, ly: s.ey - s.h / 2, vis: s.vis, tag: !!s.tag })), fleet: () => fleet };
 }

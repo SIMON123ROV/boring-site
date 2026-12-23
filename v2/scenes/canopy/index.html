@@ -18,11 +18,16 @@ html,body{margin:0;height:100%;background:#000;color:var(--bone);overflow:hidden
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 #film{position:fixed;inset:0;overflow:hidden;background:#000}
 /* ---- outside the glass: the live world ---- */
-#view{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000;touch-action:manipulation}
+#view{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000;touch-action:manipulation;isolation:isolate}
 #view .layer{position:absolute;left:0;top:0;display:block}
 #view .gw{width:100%;height:100%}
 #view canvas.fxc,#view canvas.fgc,#view canvas.hud,#view canvas.bgc{pointer-events:none}
 #view .flash{position:absolute;inset:0;background:#e9f1ff;opacity:0;pointer-events:none}
+/* a still of the finished view, taken from this scene's own first frame, holds the glass until the live world is ready under it */
+#still{position:absolute;left:50%;top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%);z-index:2;display:none;pointer-events:none;transition:opacity .9s ease}
+#view .hud{z-index:3}
+.held #still{display:block}
+.cold .ctl{visibility:hidden}
 .own #view{cursor:none}
 /* ---- the cockpit: the painted plate with the glass cut out, in two bands so a window that is not 16:9 keeps the console whole ---- */
 #cock{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;will-change:transform}
@@ -83,7 +88,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <body>
 <div id="film" class="pre">
   <!-- 12 · EXT. ORBIT OVER CRYO — DROP-OUT, through the canopy -->
-  <section id="view" data-bz-cursor="none" aria-label="Through the canopy glass: CRYO's ice moon below, a ringed giant low on the right, the blockade runner holding station. Four sites are tagged on the ice: Logo, 3D, Web and Brand."></section>
+  <section id="view" data-bz-cursor="none" aria-label="Through the canopy glass: CRYO's ice moon below, a ringed giant low on the right, the blockade runner holding station. Four sites are tagged on the ice: Logo, 3D, Web and Brand."><img id="still" alt="" fetchpriority="high" decoding="async"></section>
   <div id="cock">
     <div class="top"><img class="pl" id="plTop" alt=""></div>
     <div class="bot"><div class="full" id="full"><img class="pl" id="plBot" alt="">
@@ -114,7 +119,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
         BORING.route.back   true               we are coming back up from a site: no drop-out, open in orbit ("Lifting.")
         BORING.route.tail   false              a jump scene has just played: skip our own second of streaks
         BORING.route.hold   true               wait for postMessage({ bz: 'arrived', back? }) before dropping out
-        ?back / #back, ?slow=8, ?stay          the same, and two review aids, when opened directly
+        ?back / #back, ?jump, ?slow=8, ?stay   the same, the jump's tail, and two review aids, when opened directly
+        With neither back nor tail:false we were opened directly: a still of the finished view shows at once and the live one
+        dissolves in under it (img/still*.webp, taken from this scene by its own snap(); retake them if camera, light or sites move).
    OUT  BORING.ready()                         the cockpit is on screen (the world may still be arriving: we are "in the jump")
         land   { bz: 'land', scene: 'canopy', world: 'cryo', site: 'logo'|'3d'|'web'|'brand', kind: 'LOGO'|..., path: '/cryo/logo',
                  first: true if this is the first landing on this world (the descent plays), direct: true if chosen from the paper log }
@@ -133,6 +140,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const QS = new URLSearchParams(location.search), HASH = location.hash;
   const BACK = !!(ROUTE.back || ROUTE.from === 'site' || QS.has('back') || HASH === '#back');   // returning from a site: no drop-out
+  // straight here, with no jump played before it (a link, a reload, the paper log), or back up from a site: the picture comes first
+  const DIRECT = !BACK && (B ? ROUTE.tail !== false : !QS.has('jump')) && !(window.CANOPY_CFG || {}).freeze;
+  let STILL = DIRECT || BACK;
   if (!B) root.classList.add('own');   // stand-alone, the sight draws its own pointer; in the shell the site's cursor does
 
   /* ----- this world, its four sites, and what the strip calls them ----- */
@@ -203,13 +213,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
     const c = P2S(...A.cat), t = P2S(A.tape[0], A.tape[1]), a0 = P2S(A.alt[0], A.alt[1]), a1 = P2S(A.alt[0], A.alt[2]), v = P2S(...A.vp), lift = Math.max(0, 22 - c[1]);
     return { hud: { cat: [c[0], c[1] + lift], tape: [t[0], Math.max(14, t[1]), A.tape[2] * L.pw], alt: [a0[0], a0[1], a1[1]] }, vp: v };
   }
-  layout(); addEventListener('resize', layout);
+  /* ----- the still: which of the two fits this window. The live camera keeps its height, so a picture scaled to the
+     view's height and centred is the same picture, whatever the width ----- */
+  const still = $('still'); let stillSrc = '';
+  function pickStill() {
+    if (!STILL) return; const t = L.vh > L.vw * 1.05, wide = L.vw / L.vh, want = t ? (wide <= 0.955 ? 'img/still-tall.webp' : '') : (wide <= 2.4 ? 'img/still.webp' : '');
+    if (!want) { STILL = false; film.classList.remove('held', 'cold'); return; }
+    if (want !== stillSrc) { stillSrc = want; still.src = want; }
+  }
+  layout(); if (STILL) film.classList.add('held', 'cold'); pickStill();
+  addEventListener('resize', () => { layout(); pickStill(); });
+  const letGo = () => { film.classList.remove('cold'); if (!STILL || (STAGE && !STAGE.gl)) return; STILL = false; still.style.opacity = 0; setTimeout(() => { film.classList.remove('held'); still.removeAttribute('src'); }, RM ? 0 : 1000); };
 
   /* ----- loading: everything big comes through here, so the needle climbs with the bytes that have really arrived ----- */
   const needle = $('needle'); let needleAt = 0;
   const setNeedle = f => { needleAt = clamp(f); needle.style.transform = `rotate(${-128 + 256 * needleAt}deg)`; };
   const LOAD = (() => {
-    const SIZE = { 'img/ice-col-2k.webp': 514476, 'img/ice-col-1k5.webp': 313680, 'img/ice-bump.webp': 411740, 'img/ice-bump-1k.webp': 165658, 'ships/blockade-runner.glb': 799552, 'ships/visor-fighter.glb': 627536, 'ships/dragonfly.glb': 533284, 'ships/blockade-gate.glb': 450328, 'ships/crescent-interceptor.glb': 619112 };
+    const SIZE = { 'img/ice-col-2k.webp': 513844, 'img/ice-col-1k5.webp': 268252, 'img/ice-bump.webp': 411616, 'img/ice-bump-1k.webp': 135510, 'ships/blockade-runner.glb': 799552, 'ships/visor-fighter.glb': 627536, 'ships/dragonfly.glb': 533284, 'ships/blockade-gate.glb': 450328, 'ships/crescent-interceptor.glb': 619112, 'img/giant.webp': 22746 };
     const cache = {}; let total = 0, got = 0, on = true;
     const show = () => { if (on) setNeedle(0.06 + 0.8 * (total ? got / total : 0)); };
     async function pull(url) {
@@ -421,12 +441,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
   const EV = {
     drop() { SND.rush(false); RADIO.clear(); RADIO.show(null); },
     cut(d) {
-      if (d.back) return;
+      if (d.back) { requestAnimationFrame(() => requestAnimationFrame(letGo)); return; }
+      if (d.direct) { letGo(); SND.loop('cabin', 0.5, 0.8); SND.loop('idle', 0.14, 1.2); SND.wind(); return; }
       SND.thump(); SND.stopLoop('idle', 0.05); jolt = 1; joltT = performance.now(); dark(true);
       setTimeout(() => { SND.loop('cabin', 0.5, 0.4); SND.loop('idle', 0.14, 1.2); SND.wind(); }, 350);
     },
     wake(d) {
-      LOAD.done(); dark(false); setNeedle(0.64); film.classList.add('lit');
+      LOAD.done(); if (d.back || film.dataset.direct) { film.classList.add('lit'); RADIO.power(1); } else dark(false); setNeedle(0.64); RADIO.show(null); film.classList.add('lit');
       if (d.back) { SND.loop('cabin', 0.5, 0.6); SND.loop('idle', 0.14, 0.8); SND.wind(); RADIO.say('Brass Two', 'Lifting.', 1300); RADIO.say('Runner', "Lane's still open.", 2200); return; }
       SND.play('tick_a', { gain: 0.6 }); SND.play('tick_a', { gain: 0.5, when: 0.16, rate: 0.9 }); SND.play('clack_a', { gain: 0.3, rate: 1.3, when: 0.3 });
       if (!d.skip) setTimeout(() => { RADIO.say('Runner', "Brass Two, you're over CRYO. No patrols.", 3200); }, RM ? 100 : 420);
@@ -462,11 +483,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
   addEventListener('keydown', e => { if (STAGE && STAGE.phase() === 'drop' && !e.metaKey && !e.ctrlKey && e.key !== 'Tab') STAGE.skip(); });
 
   const plates = new Promise(res => { const i = plBot; const ok = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(res); if (i.complete && i.naturalWidth) ok(); else { i.addEventListener('load', ok, { once: true }); let n = 0; i.addEventListener('error', () => { if (n++ < 4) setTimeout(() => { i.src = plateSrc + '?r=' + n; plTop.src = i.src; }, 700 * n); else res(); }); } });
+  // with a still there is a picture as soon as it and the painted cockpit are in, long before the world is: tell the shell then
+  if (STILL) Promise.race([Promise.all([plates, still.decode ? still.decode().catch(() => {}) : null]), wait(5000)]).then(() => { window.__canopy.firstPicture = performance.now(); B && B.ready(); });
   // world.js calls this once it has loaded: mount the stage, and start when the page is on screen
   window.CANOPY = {
     RM, tall, B,
     async boot(mount) {
-      await Promise.race([Promise.all([plates, ...SPR]), wait(6000)]);
+      if (STILL) { film.dataset.direct = BACK ? '' : '1'; RADIO.show('NAV WARMING'); } await Promise.race([Promise.all([plates, ...SPR]), wait(6000)]);
       const cfg = {
         cat: WORLD.cat, line: WORLD.line, globe: true, clouds: false, aurora: false, sky: true, tether3d: true,
         // the camera: higher than the pre-vis and pitched up, so the limb crosses the glass with black sky above it
@@ -480,24 +503,24 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
         // one sky, and no cheat: the sun sits low behind the upper-left limb, so it lights only a crescent of the face we see;
         // the rest is lit, cool and soft, by the ringed giant low on the right
         sunAt: [-0.62, 0.035], sunLift: 0.1, sunDisc: { size: 0.15 },
-        giant: { az: 0.62, el: 0.02, size: 0.1, tilt: [0.5, -0.38], shine: 1.15, shineLift: 1.15, shineCol: 0xb4c0d4 }, giantTall: { az: 0.34, size: 0.085 },
+        giant: { az: 0.545, el: 0.02, size: 0.1, tilt: [0.5, -0.38], shine: 1.15, shineLift: 1.15, shineCol: 0xb4c0d4 }, giantTall: { az: 0.30, size: 0.085 },
         // one set of sites that sits in the pane whichever way the window is turned
         sites: [{ k: 'LOGO', fx: 0.52, fy: 0.3 }, { k: 'BRAND', fx: 0.36, fy: 0.54, pref: [[1, -1], [1, 1], [-1, -1], [-1, 1]] }, { k: '3D', fx: 0.27, fy: 0.03 }, { k: 'WEB', fx: 0.75, fy: 0.3, pref: [[-1, -1], [-1, 1], [1, -1], [1, 1]] }],
         limbVents: [[-0.3, -0.2, 0.8], [-0.2, -0.62, 0.6], [-0.58, 0.05, 0.9], [0.12, -0.86, 0.7], [0.5, -1.05, 0.6]],
         faceSeat: true, features: ['plumes', 'industry', 'depth']
       };
       if (QS.get('slow')) cfg.slow = +QS.get('slow');   // ?slow=8 runs the scene's clock at an eighth, for review
-      Object.assign(cfg, window.CANOPY_CFG || {});
+      cfg.still = STILL; Object.assign(cfg, window.CANOPY_CFG || {});
       const io = { frame: frameInfo, glassAt, unit: () => L.u, logged: k => logged('cryo/' + SITE[k].slug), ownCursor: !B && FINE, on: (e, d) => EV[e] && EV[e](d) };
       STAGE = mount(view, cfg, io); window.__canopy.stage = STAGE;
       B && B.ready(); if (B && B.music && SND.mode !== 0) B.music(false);   // the selector was left off ALL last time
       if (!STAGE.gl) { film.classList.add('lit'); setNeedle(0.2); STAGE.drop({ back: true }); RADIO.clear(); RADIO.say('Quarry', 'Instruments down. Fly it on paper.', 4000); setTimeout(openLog, 900); return; }
       // still in the jump until the world has arrived: the streaks run, the needle climbs, the strip says so
       dark(false); film.classList.remove('lit'); RADIO.show('NAV WARMING');
-      const sr = SND.init(); if (sr) sr.then(() => { if (!started) { SND.rush(true); SND.loop('idle', 0.4, 0.4, 1.25); } });
-      const t0 = performance.now(); await STAGE.ready; await wait(Math.max(0, (BACK ? 150 : RM ? 400 : ROUTE.tail === false ? 120 : 900) - (performance.now() - t0)));
+      const sr = SND.init(); if (sr) sr.then(() => { if (started) return; if (!STILL) { SND.rush(true); SND.loop('idle', 0.4, 0.4, 1.25); } else { SND.loop('cabin', 0.4, 1); SND.loop('idle', 0.12, 1); } });
+      const t0 = performance.now(); await STAGE.ready; await wait(Math.max(0, (STILL ? 0 : BACK ? 150 : RM ? 400 : ROUTE.tail === false ? 120 : 900) - (performance.now() - t0)));
       if (ROUTE.hold && !arrivedMsg) await new Promise(r => { arriveNow = r; setTimeout(r, 15000); });
-      started = true; STAGE.drop({ back: BACK || arrivedBack });
+      started = true; STAGE.drop({ back: BACK || arrivedBack, direct: STILL });
     }
   };
   let arriveNow = null, arrivedMsg = false, arrivedBack = false;

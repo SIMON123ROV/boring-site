@@ -14,7 +14,7 @@
   const BASE_C = ((me && me.dataset.baseC) || BASE).replace(/\/?$/, '/');
   const baseOf = s => (s === 'arrival' ? BASE_B : s === 'canopy' || s === 'landing' ? BASE_C : BASE);
   // scenes still being finished are switched on here one at a time as they are published
-  const LIVE = Object.assign({ home: false, canopy: true, landing: false }, window.BORING_LIVE || {});
+  const LIVE = Object.assign({ home: true, canopy: true, landing: true }, window.BORING_LIVE || {});
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -110,6 +110,10 @@ body>*:not(.bz-root){display:none!important}
 .bz-root[data-ui=float] .bz-radio,.bz-root[data-ui=seat] .bz-radio{right:10px;bottom:10px}
 .bz-root[data-ui=float] .bz-cat,.bz-root[data-ui=float] .bz-reel,.bz-root[data-ui=seat] .bz-cat,.bz-root[data-ui=seat] .bz-reel,.bz-root[data-ui=seat] .bz-recall,.bz-root[data-ui=seat] .bz-sel,.bz-root[data-ui=seat] .bz-orbit{display:none}
 .bz-root[data-ui=none] .bz-ui>*{display:none}
+.bz-skip{right:14px;bottom:12px;padding:0 6px}
+.bz-root[data-ui=float] .bz-skip{right:auto;left:12px;bottom:10px}
+/* a landing shot: nothing on screen but the way past it */
+.bz-root[data-ui=shot] .bz-ui>*:not(.bz-skip){display:none}
 /* the title film keeps its player exactly where its maker put it: no housing */
 .bz-root[data-ui=title] .bz-ui>*:not(.bz-radio){display:none}
 .bz-root[data-ui=title] .bz-radio{left:max(12px,2vw);bottom:max(10px,2vh);width:300px;height:80px;background:none;border:0;box-shadow:none;opacity:0;transition:opacity 1.2s;pointer-events:none}
@@ -193,6 +197,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
 <div class="bz-ui"><span class="bz-cat" aria-hidden="true"></span><span class="bz-reel" aria-hidden="true"></span>
 <button class="bz-ins bz-recall" type="button" aria-label="Recall: come home" data-word="Home"><span class="bz-plate"><i class="bz-lv"></i><i class="bz-gd"></i></span><span class="bz-lb" data-hz="RECALL"></span></button>
 <button class="bz-ins bz-orbit" type="button" aria-label="Back to orbit" data-word="Orbit" hidden><span class="bz-lb" data-hz="▸ ORBIT"></span></button>
+ <button class="bz-ins bz-skip" type="button" aria-label="Skip this shot" data-word="Skip" hidden><span class="bz-lb" data-hz="▸ SKIP"></span></button>
 <button class="bz-ins bz-sel" type="button" aria-label="Sound selector" data-word="Sound" data-p="0"><span class="bz-lb"></span><span class="bz-plate"><i class="bz-kn"></i></span></button>
 <div class="bz-radio" aria-label="Radio: the 1977 soundtrack album, on Spotify"><div class="bz-slot"><div class="bz-sp"><div></div></div></div><button class="bz-tap" type="button" aria-label="Open the radio" data-word="Radio"></button></div></div>
 <div class="bz-ret">RETURNING \u25b8 FORTRESS</div><div class="bz-dot"></div>
@@ -250,7 +255,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
 
   /* ---------- the frame and its instruments: catalogue slate, reel counter, recall switch, sound selector, radio ---------- */
   const UI = (() => {
-    const ui = root.querySelector('.bz-ui'), cat = ui.querySelector('.bz-cat'), reel = ui.querySelector('.bz-reel'), rec = ui.querySelector('.bz-recall'), orb = ui.querySelector('.bz-orbit'), sel = ui.querySelector('.bz-sel'), radio = ui.querySelector('.bz-radio');
+    const ui = root.querySelector('.bz-ui'), skp = ui.querySelector('.bz-skip'), cat = ui.querySelector('.bz-cat'), reel = ui.querySelector('.bz-reel'), rec = ui.querySelector('.bz-recall'), orb = ui.querySelector('.bz-orbit'), sel = ui.querySelector('.bz-sel'), radio = ui.querySelector('.bz-radio');
     const NAMES = ['ALL', 'RADIO', 'SILENCE'], KEYS = ['all', 'radio', 'silence'];
     // machine lettering: Hershey strokes, the same data the seat's screens use
     const hz = (el, text, h = 10) => { el._t = text; el._h = h; if (!window.HERSHEY) return; if (!text) { el.innerHTML = ''; return; } const w = Math.ceil(HERSHEY.width(text, h) + 2); el.innerHTML = `<svg class="bz-hz" width="${w}" height="${h + 2}" viewBox="0 0 ${w} ${h + 2}" aria-hidden="true"><path d="${HERSHEY.d(text, 1, 1, h)}"/></svg>`; };
@@ -261,6 +266,8 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     sel.addEventListener('click', () => { const i = (mode() + 1) % 3; try { localStorage.setItem('boring-sound', KEYS[i]); } catch (_) {} setMuted(i === 2); MUSIC.set(i === 0); showMode(); });
     rec.addEventListener('click', () => { if (rec.classList.contains('thrown')) return; rec.classList.add('thrown', 'up'); setTimeout(() => { home(); setTimeout(() => rec.classList.remove('thrown', 'up'), 900); }, RM ? 0 : 220); });
     orb.addEventListener('click', () => orbit());
+    // skip: the shot's own way out, pressed for the visitor (its own web button is hidden by the shell)
+    skp.addEventListener('click', () => { try { const b = cur && cur.contentDocument.querySelector('.ld-skip, #skip'); if (b) b.click(); else next(cur && cur._bz); } catch (_) { next(cur && cur._bz); } });
     // the radio opens when touched and shuts when you leave it
     let shut = 0; const open = on => { clearTimeout(shut); radio.classList.toggle('open', on); };
     radio.querySelector('.bz-tap').addEventListener('click', e => { e.stopPropagation(); open(true); });
@@ -269,10 +276,11 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     addEventListener('pointerdown', e => { if (!radio.contains(e.target)) open(false); }, true);
     const CATS = { cryo: 'CRY-001', rovner: 'RVN-002' };
     function set(res) {
-      const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'landing' ? 'none' : sc === 'seat' || sc === 'home' || sc === 'canopy' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
+      const sc = res && res.scene, kind = !res || res.index || sc === 'return' ? 'none' : sc === 'title' ? 'title' : sc === 'landing' ? 'shot' : sc === 'seat' || sc === 'home' || sc === 'canopy' ? 'seat' : SLATE.includes(sc) ? 'slate' : 'float';
       root.dataset.ui = kind; open(false); showMode();
       for (const e of ui.querySelectorAll('[data-hz]')) if (!e.firstChild) hz(e, e.dataset.hz, 9);
       rec.hidden = sc === 'intro' || sc === 'warroom';
+      skp.hidden = !(sc === 'landing' || sc === 'monument');
       orb.hidden = !(res && PAST.includes(sc) && !FINE);
       if (kind === 'slate') { const r = res.route || {}, pr = Object.values(PROJ).find(p => p.arrival === r.project), n = pr ? Object.keys(pr.kinds).length : 0;
         hz(cat, [CATS[r.project] || '', r.label ? '\u201c' + r.label + '\u201d' : '', r.no && n ? r.no + ' OF ' + n : ''].filter(Boolean).join(' \u00b7 '), 10); hz(reel, '', 10); secs = null; }
@@ -318,7 +326,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     for (const k of ['pushState', 'replaceState']) { const o = win.history[k].bind(win.history); win.history[k] = (...a) => { try { return o(...a); } catch (_) {} }; }
     // the viewers' own Back (top left) leaves the work the same way Home does
     win.addEventListener('click', e => { const bk = e.target.closest && e.target.closest('#bar a.bk'); if (bk) { e.preventDefault(); e.stopPropagation(); home(); } }, true);
-    if (S.scene === 'landing') win.addEventListener('keydown', e => { if (e.key === 'Escape') next(S); });
+    if (S.scene === 'landing' || S.scene === 'monument') { const st = win.document.createElement('style'); st.textContent = '.ld-skip,#skip.skip{opacity:0!important;pointer-events:none!important}'; (win.document.head || win.document.documentElement).appendChild(st); }
     CUR.attach(win, S);
     for (const ev of ['pointerdown', 'keydown']) win.addEventListener(ev, () => { MUSIC.kick(); if (ev === 'pointerdown') UI.shutRadio(); }, true);
     if (S.scene === 'title') {   // the film's own Spotify call is answered with the shell's embed
@@ -353,7 +361,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     const src = await getHTML(scene); if (id !== navId) return null;
     const f = document.createElement('iframe'); f.className = 'bz-frame'; f.title = scene; f.setAttribute('allow', 'autoplay; fullscreen');
     let ok; const ready = new Promise(r => (ok = r));
-    f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), offs: [], ready: () => ok() };
+    f._bz = { scene, route, ctxs: new Set(), muteFns: new Set(), offs: [], ready: () => ok() }; f._wait = true;
     f.addEventListener('load', () => setTimeout(ok, 120), { once: true });
     if (SLATE.includes(scene)) f.classList.add('in');
     f.srcdoc = prep(src, scene); root.prepend(f);
@@ -364,7 +372,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
   }
   // put a new frame on screen: a dissolve by default
   async function swap(f, how = {}) {
-    const old = cur; cur = f;
+    const old = cur; cur = f; f._wait = false;
     const ms = RM ? 0 : (how.ms ?? 600); f.style.setProperty('--bz-fade', ms + 'ms');
     if (how.veil) { veil.className = 'bz-veil ' + how.veil; veil.style.transition = 'none'; veil.style.opacity = how.veilFrom ?? 1; }
     f.style.zIndex = 1; if (old) old.style.zIndex = 0;
@@ -372,6 +380,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     try { f.contentWindow.focus(); } catch (_) {}
     if (how.veil) { await wait(30); veil.style.transition = `opacity ${RM ? 0 : how.veilMs || 900}ms ease`; veil.style.opacity = 0; }
     await wait(ms + 50); if (old && old !== cur) closeFrame(old);
+    for (const x of root.querySelectorAll('iframe.bz-frame')) if (x !== cur && !x._wait) closeFrame(x);   // sweep: a frame that slipped past an interrupted change
   }
   function setChrome(res) {
     UI.set(res);
@@ -410,7 +419,7 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     const id = ++navId, old = cur; curRes = { ...res, scene: 'seat' }; setChrome(curRes); MUSIC.place('seat');
     if (!f) { try { f = await openScene('seat', {}, id); } catch (e) { console.warn(e); return show({ ...res, scene: 'seat', route: { direct: true } }); } }
     if (!f) return;
-    f._res = curRes; cur = f; f.style.transition = 'none'; f.classList.add('on'); f.style.zIndex = 1;
+    f._res = curRes; cur = f; f._wait = false; f.style.transition = 'none'; f.classList.add('on'); f.style.zIndex = 1;
     const T = RM ? 0 : 3400, ease = 'cubic-bezier(.45,0,.2,1)';
     if (old && T) {
       f.style.transform = 'translateY(100%)'; old.style.zIndex = 0; void f.offsetWidth;
@@ -431,7 +440,10 @@ html.bz-nocur,html.bz-nocur *{cursor:none!important}
     const res = msg && resolve(msg.path); if (!res || !res.scene) return;
     history.pushState({ bz: 1 }, '', res.path);
     // the first time down to a site the lander's approach plays; after that, and with reduced motion handled by the player itself, straight to the work
-    if (LIVE.landing && msg.first && !msg.direct) return show({ path: res.path, scene: 'landing', route: { cat: msg.site, site: msg.site }, then: { scene: res.scene, route: res.route }, title: res.title }, { ms: 0 });
+    // each site has its own landing shot: it plays the first time down to that site (the canopy's own "first" is per world)
+    let seen = {}; try { seen = JSON.parse(localStorage.getItem('boring-landed') || '{}'); } catch (_) {}
+    const firstHere = !seen[res.path]; if (firstHere) { seen[res.path] = 1; try { localStorage.setItem('boring-landed', JSON.stringify(seen)); } catch (_) {} }
+    if (LIVE.landing && firstHere && !msg.direct && PROJ.cryo.kinds[msg.site]) return show({ path: res.path, scene: 'landing', route: { cat: msg.site, site: msg.site }, then: { scene: res.scene, route: res.route }, title: res.title }, { ms: 0 });
     return show(res, { ms: 260 });
   }
   function go(path, opt = {}) {

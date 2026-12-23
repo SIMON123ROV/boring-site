@@ -1,0 +1,69 @@
+/* The logo page: one template for every client's mark. Five parts, always in this order:
+   the mark alone; the mark assembling; the mark in the world; one thing to play with; the shared ending.
+   A page gives it: --bg --fg (1), --bg2 --fg2 (2), --bg3 --fg3 (3), --bg4 --fg4 (4), --acc, --t (text face), --u (small face), --lead (the set-up line). */
+:root{--pad:clamp(20px,3.2vw,60px);--out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.4 var(--t);overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,svg{display:block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.cap{margin:0;font:400 12px/1.4 var(--u);letter-spacing:.14em;text-transform:uppercase}
+
+.mk{width:100%;height:auto;overflow:visible}
+.mk .k{fill:currentColor}.mk .a,.mk .rl{fill:var(--acc)}
+.mk .pt,.mk .dm{transform-box:fill-box;transform-origin:center}
+.mk .ll,.mk .lr{transform-box:fill-box}.mk .ll{transform-origin:100% 50%}.mk .lr{transform-origin:0 50%}
+
+/* 1. the mark, alone */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:90px var(--pad)}
+.hero .mkw{width:min(88vw,1560px);opacity:0;transform:translateY(18px)}
+.in .hero .mkw{opacity:1;transform:none;transition:opacity .9s ease .1s,transform 1.3s var(--out) .1s}
+.hero p{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(22px,4.4vh,48px);margin:0;font:var(--lead);opacity:0}
+.in .hero p{opacity:1;transition:opacity .8s ease .9s}
+
+/* 2. the mark, assembling: its parts come in from where they were scattered, once */
+.asm{height:175vh;background:var(--bg2);color:var(--fg2)}
+.asm .pin{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
+.asm .mkw{width:min(72vw,1280px)}
+
+/* 3. in the world */
+.world{background:var(--bg3);color:var(--fg3);padding:clamp(60px,10vh,120px) 0}
+.use{margin:0 0 clamp(56px,9vh,110px)}.use:last-child{margin-bottom:0}
+.use .cap{padding:0 var(--pad);margin-bottom:18px;opacity:.66}
+/* a site's header, as captured: larger than life, running off the right edge */
+.strip{overflow:hidden}
+.strip img{width:190%;max-width:none;height:auto}
+/* something wide, edge to edge; on a phone it is taller than the screen is wide, and scrolls sideways */
+.wide{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.wide::-webkit-scrollbar{display:none}
+.wide img{width:100%;height:auto}
+.stage{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+
+/* 4. one thing to play with */
+.play{position:relative;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden;background:var(--bg4);color:var(--fg4)}
+.play>.cap{position:absolute;left:var(--pad);top:clamp(70px,10vh,96px);opacity:.7;z-index:2;pointer-events:none}
+/* two things side by side: the object, and where it lives */
+.play.two{grid-template-columns:1.25fr 1fr;padding:0 var(--pad)}
+/* tilt: an object that turns under the pointer */
+.tilt{width:min(56vh,74vw,540px);aspect-ratio:1;perspective:900px;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.tilt .obj{position:relative;width:100%;height:100%;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .8s cubic-bezier(.34,1.3,.5,1);box-shadow:0 40px 70px rgba(0,0,0,.42)}
+.tilt img{width:100%;height:100%}
+.tilt .sh{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,236,190,.4) 45%,transparent 60%) no-repeat;background-size:250% 100%;background-position:var(--gx,120%) 0;mix-blend-mode:screen;pointer-events:none;transition:background-position .9s var(--out)}
+/* grounds: the mark, carried across the client's colours */
+.grounds{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);touch-action:pan-y;cursor:grab;--mw:min(46vw,760px)}
+.grounds>div{position:relative;overflow:hidden}
+.grounds .mkw{position:absolute;left:calc((var(--x) - var(--o))*1px);top:calc(var(--y)*1px);width:var(--mw);transform:translate(-50%,-50%);pointer-events:none}
+
+@media (max-width:720px){
+  .hero .mkw{width:88vw}.asm .mkw{width:66vw}
+  .strip img{width:150%}
+  .play.two{grid-template-columns:1fr;padding:120px 0 70px;gap:70px}
+  .wide img{width:auto;height:62vh;height:62svh;max-width:none}
+  .stage{aspect-ratio:390/600}
+  .grounds{--mw:74vw}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .hero .mkw,.hero p{opacity:1;transform:none}
+  .asm{height:auto}
+}

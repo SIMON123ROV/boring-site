@@ -64,4 +64,4 @@ if __name__ == '__main__':
     else:
         brand()
         # folders another builder has open (no READY yet) are checked when they are published
-        check(SC, [d for d in ('canopy', 'landing', 'home') if not os.path.exists(os.path.join(SC, d, 'READY'))])
+        check(SC, [])
